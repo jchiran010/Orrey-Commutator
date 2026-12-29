@@ -429,6 +429,10 @@ kbd {
   min-width: 74px;
 }
 
+.stat-rotor {
+  min-width: 112px;
+}
+
 .stat-label {
   font-size: 0.62rem;
   font-weight: 600;

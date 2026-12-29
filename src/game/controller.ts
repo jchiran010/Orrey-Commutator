@@ -67,6 +67,8 @@ export class GameController {
   private inputManager!: CanvasInputManager;
   private gameLoop: GameLoop;
   private listeners = new Set<Listener>();
+  private rotorReadoutListeners = new Set<(label: string) => void>();
+  private lastRotorLabel = 'IDLE';
   private cssWidth = 600;
   private cssHeight = 500;
   private inputEnabled = true;
@@ -116,6 +118,12 @@ export class GameController {
     this.listeners.add(fn);
     fn(this.getSnapshot());
     return () => this.listeners.delete(fn);
+  }
+
+  public subscribeRotorReadout(fn: (label: string) => void): () => void {
+    this.rotorReadoutListeners.add(fn);
+    fn(this.lastRotorLabel);
+    return () => this.rotorReadoutListeners.delete(fn);
   }
 
   public setInputEnabled(enabled: boolean): void {
@@ -537,6 +545,9 @@ export class GameController {
 
   /** Fixed-timestep game update cycle (60 Hz). */
   private updateGame(dt: number): void {
+    // Advance damped spring-damper spinning rotor kinematics at fixed 60 Hz cadence
+    this.renderer.stepPhysics(dt, this.level, this.state, this.save.reducedMotion);
+
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0 && this.toast !== null) {
@@ -563,5 +574,16 @@ export class GameController {
       reducedMotion: this.save.reducedMotion,
       autoRunning: this.autoRunning,
     });
+    if (this.selectedRingId) {
+      const k = this.renderer.getRotorKinematics(this.selectedRingId);
+      const label =
+        k && k.direction !== 'idle'
+          ? `${k.direction === 'cw' ? '↻ CW' : '↺ CCW'} ${Math.round(k.rpm)} RPM`
+          : 'IDLE';
+      if (this.lastRotorLabel !== label) {
+        this.lastRotorLabel = label;
+        this.rotorReadoutListeners.forEach((fn) => fn(label));
+      }
+    }
   }
 }

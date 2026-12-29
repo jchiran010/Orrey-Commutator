@@ -1,5 +1,6 @@
 import { evaluateCircuit } from '../core/circuit';
-import { arcSpanDetents, detentToRadians, shortestAngleDelta } from '../core/math';
+import { arcSpanDetents, detentToRadians } from '../core/math';
+import { RotorSystem, type RotorKinematics } from '../core/rotor';
 import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
 import { CelestialBackground } from './background';
 import { computeBoardGeometry, type BoardGeometry } from './geometry';
@@ -44,7 +45,7 @@ export interface RenderOptions {
 
 export class OrreryRenderer {
   private background = new CelestialBackground();
-  private displayAngles: Record<string, number> = {};
+  private rotors = new RotorSystem();
   private switchAngles: Record<string, number> = {};
   private particles: Particle[] = [];
   private shockwaves: Shockwave[] = [];
@@ -56,12 +57,26 @@ export class OrreryRenderer {
     return this.lastGeom;
   }
 
+  public getRotorKinematics(ringId: string): RotorKinematics | null {
+    return this.rotors.getKinematics(ringId);
+  }
+
+  public stepPhysics(dt: number, level: LevelDef, state: GameState, reducedMotion: boolean): void {
+    const targets: Record<string, number> = {};
+    for (const ring of level.rings) {
+      targets[ring.id] = ((state.offsets[ring.id] ?? 0) / ring.detents) * Math.PI * 2;
+    }
+    this.rotors.syncTargets(targets, reducedMotion);
+    this.rotors.step(dt, reducedMotion);
+  }
+
   public snapAngles(level: LevelDef, state: GameState): void {
-    this.displayAngles = {};
+    const targets: Record<string, number> = {};
     this.switchAngles = {};
     for (const ring of level.rings) {
-      this.displayAngles[ring.id] = detentToRadians(state.offsets[ring.id] ?? 0, ring.detents) + Math.PI / 2;
+      targets[ring.id] = detentToRadians(state.offsets[ring.id] ?? 0, ring.detents) + Math.PI / 2;
     }
+    this.rotors.snapAll(targets);
     for (const comm of level.commutators) {
       if (comm.mode === 'hub') continue;
       const on = state.commutators[comm.id] ?? comm.initialState;
@@ -174,18 +189,13 @@ export class OrreryRenderer {
     const geom = computeBoardGeometry(level, width, height);
     this.lastGeom = geom;
 
-    // Smooth shortest-arc interpolation for ring visual rotation
+    // Ensure targets exist on first frame if render fires before update
+    const targets: Record<string, number> = {};
     for (const ring of level.rings) {
-      const targetAngle = ((state.offsets[ring.id] ?? 0) / ring.detents) * Math.PI * 2;
-      if (this.displayAngles[ring.id] === undefined || opts.reducedMotion) {
-        this.displayAngles[ring.id] = targetAngle;
-      } else {
-        const delta = shortestAngleDelta(this.displayAngles[ring.id], targetAngle);
-        const factor = 1 - Math.exp(-15 * safeDt);
-        this.displayAngles[ring.id] += delta * factor;
-        if (Math.abs(delta) < 0.0005) this.displayAngles[ring.id] = targetAngle;
-      }
+      targets[ring.id] = ((state.offsets[ring.id] ?? 0) / ring.detents) * Math.PI * 2;
     }
+    this.rotors.syncTargets(targets, opts.reducedMotion);
+    const displayAngles = this.rotors.getAngles();
 
     // Smooth animation for inverter dials (0 -> PI) and knife-switch gates (0 closed -> 1 open)
     for (const comm of level.commutators) {
@@ -216,7 +226,7 @@ export class OrreryRenderer {
     );
 
     // 2. Meshing animated spur gear trains & coupling struts
-    drawGearTrains(ctx, level, state, geom, this.displayAngles);
+    drawGearTrains(ctx, level, state, geom, displayAngles);
 
     // 3. Radial conductive bridges & static inverter coils
     this.drawBridges(ctx, level, state, circuit.bridgeEvals, geom, opts.reducedMotion);
@@ -225,7 +235,7 @@ export class OrreryRenderer {
     for (let i = level.rings.length - 1; i >= 0; i--) {
       const ring = level.rings[i];
       const layout = geom.rings[i];
-      const dispAngle = this.displayAngles[ring.id] ?? 0;
+      const dispAngle = displayAngles[ring.id] ?? 0;
       const isSelected = opts.selectedRingId === ring.id;
       const isHovered = opts.hoveredRingId === ring.id;
       this.drawRing(ctx, level, ring, layout, dispAngle, circuit.segmentSignals, isSelected, isHovered, opts.reducedMotion);
@@ -238,7 +248,7 @@ export class OrreryRenderer {
     for (let i = 0; i < level.rings.length; i++) {
       const ring = level.rings[i];
       const layout = geom.rings[i];
-      const dispAngle = this.displayAngles[ring.id] ?? 0;
+      const dispAngle = displayAngles[ring.id] ?? 0;
       drawRingNodes(ctx, ring, layout, geom, dispAngle, state, circuit, this.time, opts.reducedMotion);
     }
 

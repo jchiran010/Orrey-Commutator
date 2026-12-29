@@ -325,3 +325,6 @@ function renderUI(snap: Snapshot): void {
 }
 
 controller.subscribe(renderUI);
+controller.subscribeRotorReadout((label) => {
+  dom.statRotor.textContent = label;
+});

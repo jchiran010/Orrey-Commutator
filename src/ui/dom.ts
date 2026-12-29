@@ -25,6 +25,7 @@ export interface GameDOM {
   statCycles: HTMLElement;
   statRec: HTMLElement;
   statFuses: HTMLElement;
+  statRotor: HTMLElement;
   statusBadge: HTMLElement;
   contextualControls: HTMLElement;
   btnPause: HTMLButtonElement;
@@ -88,6 +89,7 @@ export function queryGameDOM(): GameDOM {
     statCycles: requireElement<HTMLElement>('statCycles'),
     statRec: requireElement<HTMLElement>('statRec'),
     statFuses: requireElement<HTMLElement>('statFuses'),
+    statRotor: requireElement<HTMLElement>('statRotor'),
     statusBadge: requireElement<HTMLElement>('statusBadge'),
     contextualControls: requireElement<HTMLElement>('contextualControls'),
     btnPause: requireElement<HTMLButtonElement>('btnPause'),
