@@ -18,6 +18,7 @@ import {
   pointAngle,
 } from '../render/geometry';
 import { OrreryRenderer } from '../render/renderer';
+import { GameLoop } from './loop';
 import { loadSaveData, persistSaveData, type SaveData } from './storage';
 
 export interface Snapshot {
@@ -60,8 +61,7 @@ export class GameController {
   private dragAccum = 0;
   private dragMoved = false;
 
-  private rafId = 0;
-  private lastTs = 0;
+  private gameLoop: GameLoop;
   private listeners = new Set<Listener>();
   private cssWidth = 600;
   private cssHeight = 500;
@@ -83,8 +83,14 @@ export class GameController {
 
     this.bindEvents();
     this.handleResize();
-    this.lastTs = performance.now();
-    this.loop(this.lastTs);
+    this.gameLoop = new GameLoop(
+      {
+        update: (fixedDt) => this.updateGame(fixedDt),
+        render: (frameDt) => this.renderFrame(frameDt),
+      },
+      { fixedStep: 1 / 60, maxFrameDt: 0.05 }
+    );
+    this.gameLoop.start();
   }
 
   public subscribe(fn: Listener): () => void {
@@ -309,7 +315,7 @@ export class GameController {
   }
 
   public dispose(): void {
-    cancelAnimationFrame(this.rafId);
+    this.gameLoop.stop();
     window.removeEventListener('resize', this.onResize);
     window.removeEventListener('keydown', this.onKeyDown);
   }
@@ -496,10 +502,8 @@ export class GameController {
     this.canvas.addEventListener('pointercancel', endDrag);
   }
 
-  private loop = (ts: number) => {
-    const dt = (ts - this.lastTs) / 1000;
-    this.lastTs = ts;
-
+  /** Fixed-timestep game update cycle (60 Hz). */
+  private updateGame(dt: number): void {
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0 && this.toast !== null) {
@@ -515,7 +519,10 @@ export class GameController {
         this.doStepTick();
       }
     }
+  }
 
+  /** Variable-rate requestAnimationFrame render cycle. */
+  private renderFrame(dt: number): void {
     this.renderer.render(this.ctx, this.cssWidth, this.cssHeight, dt, this.level, this.state, {
       selectedRingId: this.selectedRingId,
       hoveredRingId: this.hoveredRingId,
@@ -523,7 +530,5 @@ export class GameController {
       reducedMotion: this.save.reducedMotion,
       autoRunning: this.autoRunning,
     });
-
-    this.rafId = requestAnimationFrame(this.loop);
-  };
+  }
 }
