@@ -13,6 +13,7 @@ function freshSave(): SaveData {
   return {
     version: 1,
     unlockedUpTo: 1,
+    lastLevelId: 1,
     totalShards: 0,
     muted: false,
     reducedMotion: false,
@@ -66,8 +67,12 @@ describe('Progressive Difficulty, Level Unlocking & Completion Tracking', () => 
 
     // Reset clears progress while keeping preferences
     save.muted = true;
+    save.totalShards = 750;
+    save.lastLevelId = 5;
     const cleared = clearCampaignProgress(save);
     expect(cleared.unlockedUpTo).toBe(1);
+    expect(cleared.lastLevelId).toBe(1);
+    expect(cleared.totalShards).toBe(0);
     expect(cleared.levels).toEqual({});
     expect(cleared.muted).toBe(true);
   });

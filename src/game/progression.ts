@@ -112,6 +112,8 @@ export function clearCampaignProgress(save: SaveData): SaveData {
   return {
     ...save,
     unlockedUpTo: 1,
+    lastLevelId: 1,
+    totalShards: 0,
     levels: {},
   };
 }

@@ -127,7 +127,10 @@ export class GameController {
     this.save = loadSaveData();
     this.audio.setMuted(this.save.muted);
 
-    this.level = LEVELS[0];
+    const resumeId = isLevelUnlocked(this.save, this.save.lastLevelId)
+      ? this.save.lastLevelId
+      : 1;
+    this.level = getLevelById(resumeId) ?? LEVELS[0];
     this.state = createInitialState(this.level);
     this.pressureRemainingSec = this.level.pressureSeconds ?? null;
     this.lastPressureSecShown = this.pressureRemainingSec;
@@ -306,6 +309,8 @@ export class GameController {
     this.lastFailure = null;
     this.hintVisible = false;
     this.toast = null;
+    this.save.lastLevelId = lvl.id;
+    persistSaveData(this.save);
     this.renderer.snapAngles(lvl, this.state);
     this.renderer.triggerLevelTransition(this.save.reducedMotion);
   }
