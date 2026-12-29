@@ -1,17 +1,4 @@
-:root {
-  --bg: #070a12;
-  --panel: rgba(15, 20, 32, 0.88);
-  --border: rgba(214, 182, 111, 0.28);
-  --border-strong: rgba(230, 200, 133, 0.62);
-  --brass: #e6c885;
-  --brass-mid: #b58d4b;
-  --amber: #ffb830;
-  --cyan: #28d8f0;
-  --short: #ff4588;
-  --ok: #63e6a8;
-  --text: #f3ead7;
-  --muted: #9a9485;
-}
+@import './tokens.css';
 
 * {
   box-sizing: border-box;
@@ -56,12 +43,17 @@ body {
 }
 
 .brand-mark {
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
-  border: 2px solid var(--brass);
-  background: radial-gradient(circle at 38% 35%, #ffe699, #ff9f1c 58%, #3c260a);
-  box-shadow: 0 0 12px rgba(255, 184, 48, 0.35);
+  flex-shrink: 0;
+  display: block;
+}
+
+.legend-icon {
+  width: 14px;
+  height: 14px;
+  display: inline-block;
   flex-shrink: 0;
 }
 

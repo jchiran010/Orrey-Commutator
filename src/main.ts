@@ -1,4 +1,5 @@
 import './ui/styles.css';
+import { ASSETS } from './assets';
 import { computeStars } from './core/simulation';
 import { GameController, type Snapshot } from './game/controller';
 import { LEVELS } from './levels';
@@ -9,7 +10,7 @@ if (!app) throw new Error('#app root missing');
 app.innerHTML = `
   <header class="topbar">
     <div class="brand">
-      <div class="brand-mark" aria-hidden="true"></div>
+      <img class="brand-mark" src="${ASSETS.images.logo}" alt="" aria-hidden="true" />
       <h1 class="brand-title">Orrery Commutator</h1>
     </div>
     <nav class="level-pills" id="levelPills" aria-label="Levels"></nav>
@@ -26,8 +27,11 @@ app.innerHTML = `
       <p id="lvlSub"></p>
     </div>
     <div class="legend-overlay" aria-label="Polarity legend">
-      <div class="legend-item"><span class="dot dot-pos"></span> Amber (+) Source / Receptor</div>
-      <div class="legend-item"><span class="dot dot-neg"></span> Cyan (−) Inverted / Receptor</div>
+      <div class="legend-item"><img class="legend-icon" src="${ASSETS.images.polarityPos}" alt="" /> Amber (+) Source / Receptor</div>
+      <div class="legend-item"><img class="legend-icon" src="${ASSETS.images.polarityNeg}" alt="" /> Cyan (−) Inverted / Receptor</div>
+      <div class="legend-item"><img class="legend-icon" src="${ASSETS.images.commutator}" alt="" /> Inverter Commutator (⇄)</div>
+      <div class="legend-item"><img class="legend-icon" src="${ASSETS.images.capacitor}" alt="" /> Phase Capacitor (Hold)</div>
+      <div class="legend-item"><img class="legend-icon" src="${ASSETS.images.clutch}" alt="" /> Gear Clutch (−1:1 / ×2)</div>
       <div class="legend-item"><span class="dot dot-short"></span> Short Circuit Clash</div>
       <div class="legend-item">Drag rings · Click dials · Space pulse</div>
     </div>

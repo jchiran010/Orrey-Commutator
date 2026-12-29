@@ -1,0 +1,16 @@
+:root {
+  --bg: #070a12;
+  --panel: rgba(15, 20, 32, 0.88);
+  --border: rgba(214, 182, 111, 0.28);
+  --border-strong: rgba(230, 200, 133, 0.62);
+  --brass: #e6c885;
+  --brass-mid: #b58d4b;
+  --amber: #ffb830;
+  --cyan: #28d8f0;
+  --short: #ff4588;
+  --ok: #63e6a8;
+  --text: #f3ead7;
+  --muted: #9a9485;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}

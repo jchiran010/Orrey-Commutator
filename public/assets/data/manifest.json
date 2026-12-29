@@ -1,0 +1,26 @@
+{
+  "name": "Orrery Commutator",
+  "shortName": "Orrery",
+  "version": "1.0.0",
+  "themeColor": "#090d16",
+  "backgroundColor": "#070a12",
+  "icons": [
+    {
+      "src": "./assets/images/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./assets/images/logo-orrery.svg",
+      "sizes": "128x128",
+      "type": "image/svg+xml"
+    }
+  ],
+  "levels": [
+    { "id": 1, "title": "First Meridian", "detents": 8, "rings": 2, "parMoves": 3, "parCycles": 1 },
+    { "id": 2, "title": "Split-Ring Reversal", "detents": 8, "rings": 2, "parMoves": 4, "parCycles": 1 },
+    { "id": 3, "title": "Counter-Rotation", "detents": 12, "rings": 3, "parMoves": 5, "parCycles": 1 },
+    { "id": 4, "title": "Harmonic Capacitors", "detents": 12, "rings": 3, "parMoves": 6, "parCycles": 2 },
+    { "id": 5, "title": "The Grand Orrery", "detents": 12, "rings": 4, "parMoves": 12, "parCycles": 3 }
+  ]
+}

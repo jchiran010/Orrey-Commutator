@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "engine": "Web Audio API (procedural, zero external audio binaries)",
+  "scale": {
+    "name": "D Lydian",
+    "notesHz": [293.66, 329.63, 369.99, 440.0, 493.88, 554.37, 587.33, 659.25, 880.0]
+  },
+  "cues": {
+    "detentClick": {
+      "waveform": "triangle",
+      "freqStartHz": 520,
+      "freqEndHz": 160,
+      "durationSec": 0.055,
+      "gainPeak": 0.08
+    },
+    "clutchEngage": {
+      "waveform": "square",
+      "sequenceHz": [240, 390],
+      "stepDelaySec": 0.04,
+      "gainPeak": 0.045
+    },
+    "clutchDisengage": {
+      "waveform": "square",
+      "sequenceHz": [350, 210],
+      "stepDelaySec": 0.04,
+      "gainPeak": 0.045
+    },
+    "commutatorFlipOn": {
+      "waveform": "sine",
+      "freqStartHz": 440,
+      "freqEndHz": 780,
+      "durationSec": 0.11,
+      "gainPeak": 0.09
+    },
+    "commutatorFlipOff": {
+      "waveform": "sine",
+      "freqStartHz": 620,
+      "freqEndHz": 380,
+      "durationSec": 0.11,
+      "gainPeak": 0.09
+    },
+    "gearJam": {
+      "waveform": "sawtooth",
+      "freqStartHz": 125,
+      "freqEndHz": 75,
+      "durationSec": 0.14,
+      "gainPeak": 0.09
+    },
+    "shortCircuit": {
+      "waveform": "sawtooth",
+      "freqStartHz": 190,
+      "freqEndHz": 95,
+      "durationSec": 0.26,
+      "gainPeak": 0.11
+    },
+    "victoryChord": {
+      "waveform": "triangle",
+      "sequenceHz": [293.66, 369.99, 440.0, 554.37, 659.25, 880.0],
+      "stepDelaySec": 0.085,
+      "noteDurationSec": 0.9,
+      "gainPeak": 0.095
+    }
+  }
+}
