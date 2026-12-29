@@ -172,6 +172,7 @@ function renderUI(snap: Snapshot): void {
   dom.btnMute.setAttribute('aria-pressed', String(save.muted));
   dom.btnMotion.textContent = save.reducedMotion ? 'Still' : 'Motion';
   dom.btnMotion.setAttribute('aria-pressed', String(save.reducedMotion));
+  document.body.classList.toggle('reduced-motion', save.reducedMotion);
   dom.btnUndo.disabled = !snap.canUndo;
   dom.btnRun.textContent = snap.autoRunning ? 'Pause' : 'Run';
   dom.btnStep.disabled = state.won;

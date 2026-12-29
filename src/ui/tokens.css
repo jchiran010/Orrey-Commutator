@@ -1,16 +1,81 @@
+/* ==========================================================================
+   Orrery Commutator — Brass & Obsidian Celestial Design Tokens (CSS3)
+   ========================================================================== */
+
 :root {
-  --bg: #070a12;
-  --panel: rgba(15, 20, 32, 0.88);
-  --border: rgba(214, 182, 111, 0.28);
-  --border-strong: rgba(230, 200, 133, 0.62);
-  --brass: #e6c885;
-  --brass-mid: #b58d4b;
+  /* Celestial Night Surfaces */
+  --bg-void: #04060c;
+  --bg: #070b14;
+  --bg-elevated: #0e1424;
+  --bg-slate: #141c30;
+  --panel: linear-gradient(180deg, rgba(18, 25, 42, 0.94) 0%, rgba(9, 13, 24, 0.96) 100%);
+  --panel-glass: rgba(11, 16, 28, 0.78);
+  --surface-recessed: rgba(4, 7, 14, 0.56);
+
+  /* Antique Brushed Brass Metallic Palette */
+  --brass-specular: #fff0bf;
+  --brass: #e6c478;
+  --brass-mid: #b4873e;
+  --brass-bronze: #7f5c28;
+  --brass-patina: #4c3616;
+  --brass-foil: linear-gradient(135deg, #fff1c2 0%, #e6c478 32%, #b4873e 68%, #7a5724 100%);
+  --brass-btn: linear-gradient(180deg, #f3d794 0%, #d4a652 54%, #9e7128 100%);
+  --brass-btn-hover: linear-gradient(180deg, #ffe4a6 0%, #e2b561 54%, #b38132 100%);
+
+  /* Engraved Hairline Borders */
+  --border: rgba(214, 180, 108, 0.28);
+  --border-subtle: rgba(214, 180, 108, 0.16);
+  --border-strong: rgba(238, 206, 138, 0.66);
+  --border-rivet: rgba(255, 232, 174, 0.42);
+
+  /* Harmonic Polarities (Color-Blind Safe Dual-Encoded Accents) */
+  --amber-core: #ffe59e;
   --amber: #ffb830;
+  --amber-soft: rgba(255, 184, 48, 0.16);
+  --cyan-core: #9ef6ff;
   --cyan: #28d8f0;
+  --cyan-soft: rgba(40, 216, 240, 0.16);
   --short: #ff4588;
+  --short-soft: rgba(255, 69, 136, 0.18);
   --ok: #63e6a8;
-  --text: #f3ead7;
-  --muted: #9a9485;
-  --font-display: Georgia, 'Times New Roman', serif;
-  --font-ui: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ok-soft: rgba(99, 230, 168, 0.14);
+
+  /* Typography */
+  --text: #f4ebd8;
+  --text-soft: #cdc2aa;
+  --muted: #9a9281;
+  --ink-dark: #1b1204;
+
+  --font-display: 'Palatino Linotype', 'Book Antiqua', Palatino, Georgia, 'Times New Roman', serif;
+  --font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Fluid Type Scale */
+  --fs-xs: clamp(0.62rem, 0.58rem + 0.18vw, 0.7rem);
+  --fs-sm: clamp(0.72rem, 0.68rem + 0.18vw, 0.8rem);
+  --fs-base: clamp(0.8rem, 0.76rem + 0.2vw, 0.9rem);
+  --fs-lg: clamp(0.96rem, 0.88rem + 0.35vw, 1.18rem);
+  --fs-xl: clamp(1.3rem, 1.1rem + 0.9vw, 1.55rem);
+  --fs-hero: clamp(1.48rem, 1.15rem + 1.45vw, 2.08rem);
+
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Depth & Specular Shadows */
+  --shadow-inset-top: inset 0 1px 0 rgba(255, 240, 194, 0.22);
+  --shadow-inset-well: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+  --shadow-plaque: 0 12px 32px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 236, 186, 0.18);
+  --shadow-card: 0 28px 72px rgba(0, 0, 0, 0.72), 0 0 48px rgba(230, 196, 120, 0.14), inset 0 1px 0 rgba(255, 242, 204, 0.26);
+  --shadow-glow-brass: 0 0 18px rgba(230, 196, 120, 0.28);
+  --shadow-glow-amber: 0 0 16px rgba(255, 184, 48, 0.36);
+  --shadow-glow-cyan: 0 0 16px rgba(40, 216, 240, 0.34);
+
+  /* Motion */
+  --ease-clockwork: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 150ms;
+  --dur-med: 260ms;
 }
