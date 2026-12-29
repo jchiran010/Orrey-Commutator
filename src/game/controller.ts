@@ -65,6 +65,7 @@ export class GameController {
   private listeners = new Set<Listener>();
   private cssWidth = 600;
   private cssHeight = 500;
+  private inputEnabled = true;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -90,6 +91,15 @@ export class GameController {
     this.listeners.add(fn);
     fn(this.getSnapshot());
     return () => this.listeners.delete(fn);
+  }
+
+  public setInputEnabled(enabled: boolean): void {
+    this.inputEnabled = enabled;
+    if (!enabled) {
+      this.autoRunning = false;
+      this.dragRingId = null;
+      this.dragAccum = 0;
+    }
   }
 
   public getSnapshot(): Snapshot {
@@ -366,6 +376,7 @@ export class GameController {
   private onResize = () => this.handleResize();
 
   private onKeyDown = (e: KeyboardEvent) => {
+    if (!this.inputEnabled) return;
     if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
     const key = e.key.toLowerCase();
 
@@ -412,6 +423,7 @@ export class GameController {
     window.addEventListener('keydown', this.onKeyDown);
 
     this.canvas.addEventListener('pointerdown', (e) => {
+      if (!this.inputEnabled) return;
       this.audio.unlock();
       const pt = this.getCanvasPoint(e);
       const ctrl = this.hitTestControls(pt.x, pt.y);

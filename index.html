@@ -13,7 +13,187 @@
     <title>Orrery Commutator</title>
   </head>
   <body>
-    <div id="app"></div>
+    <noscript>
+      <div class="noscript-banner">
+        <strong>Orrery Commutator</strong> requires JavaScript and HTML5 Canvas to run.
+      </div>
+    </noscript>
+
+    <div id="app" class="app-shell">
+      <!-- Top Application Bar -->
+      <header class="topbar" role="banner">
+        <div class="brand">
+          <img
+            class="brand-mark"
+            src="./assets/images/logo-orrery.svg"
+            alt="Orrery Commutator emblem"
+            width="30"
+            height="30"
+          />
+          <h1 class="brand-title">Orrery Commutator</h1>
+        </div>
+
+        <nav class="level-pills" id="levelPills" aria-label="Level selector"></nav>
+
+        <div class="header-utils">
+          <button type="button" class="btn btn-icon" id="btnMenu" title="Title Screen (Esc)">Menu</button>
+          <button type="button" class="btn btn-icon" id="btnHelp" title="Controls & Rules (?)">?</button>
+          <button type="button" class="btn btn-icon" id="btnMute" title="Toggle Audio" aria-pressed="false">🔊</button>
+          <button type="button" class="btn btn-icon" id="btnMotion" title="Toggle Reduced Motion" aria-pressed="false">Motion</button>
+        </div>
+      </header>
+
+      <!-- Main Game Screen & Interactive HTML5 Canvas -->
+      <main class="stage" id="gameStage" role="main">
+        <canvas
+          id="orreryCanvas"
+          tabindex="0"
+          role="application"
+          aria-label="Orrery Commutator interactive puzzle board"
+          aria-describedby="boardA11yStatus"
+        >
+          Your browser does not support the HTML5 Canvas element required to render Orrery Commutator.
+        </canvas>
+        <p id="boardA11yStatus" class="sr-only" aria-live="polite"></p>
+
+        <!-- Current Level Title Banner -->
+        <section class="level-banner" aria-label="Current level objective">
+          <h2 id="lvlTitle">1. First Meridian</h2>
+          <p id="lvlSub">Align the brass meridians to carry Amber (+) power to both receptors.</p>
+        </section>
+
+        <!-- Visual Polarity & Mechanism Legend -->
+        <aside class="legend-overlay" aria-label="Polarity and component legend">
+          <div class="legend-item">
+            <img class="legend-icon" src="./assets/images/icon-polarity-pos.svg" alt="" width="14" height="14" />
+            <span>Amber (+) Source / Receptor</span>
+          </div>
+          <div class="legend-item">
+            <img class="legend-icon" src="./assets/images/icon-polarity-neg.svg" alt="" width="14" height="14" />
+            <span>Cyan (−) Inverted / Receptor</span>
+          </div>
+          <div class="legend-item">
+            <img class="legend-icon" src="./assets/images/icon-commutator.svg" alt="" width="14" height="14" />
+            <span>Inverter Commutator (⇄)</span>
+          </div>
+          <div class="legend-item">
+            <img class="legend-icon" src="./assets/images/icon-capacitor.svg" alt="" width="14" height="14" />
+            <span>Phase Capacitor (Hold)</span>
+          </div>
+          <div class="legend-item">
+            <img class="legend-icon" src="./assets/images/icon-clutch.svg" alt="" width="14" height="14" />
+            <span>Gear Clutch (−1:1 / ×2)</span>
+          </div>
+          <div class="legend-item">
+            <span class="dot dot-short" aria-hidden="true"></span>
+            <span>Short Circuit Clash</span>
+          </div>
+          <div class="legend-item legend-keys">
+            Drag rings · Click dials · <kbd>Space</kbd> pulse
+          </div>
+        </aside>
+
+        <!-- Progressive Hint & Live Toast Feedback -->
+        <div class="hint-box hidden" id="hintBox" role="note"></div>
+        <div class="toast hidden" id="toastBox" role="status" aria-live="polite"></div>
+
+        <!-- Title / Main Menu Overlay over the Live Orrery Canvas -->
+        <section
+          class="title-overlay"
+          id="titleScreen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="titleHeading"
+        >
+          <div class="title-card">
+            <img
+              class="title-emblem"
+              src="./assets/images/logo-orrery.svg"
+              alt="Orrery Commutator astrolabe logo"
+              width="76"
+              height="76"
+            />
+            <h2 id="titleHeading" class="title-heading">Orrery Commutator</h2>
+            <p class="title-tagline">
+              Rotate concentric brass rings, sequence coupled gear clutches, and flip split-ring
+              commutators to achieve harmonic Resonance Lock across five astrolabes.
+            </p>
+            <div class="title-levels" id="titleLevelList" aria-label="Select starting level"></div>
+            <div class="title-actions">
+              <button type="button" class="btn btn-primary btn-lg" id="btnStartPlay">Enter Orrery</button>
+              <button type="button" class="btn btn-lg" id="btnTitleHelp">Controls</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Telemetry & Control Dock -->
+      <footer class="dock" role="contentinfo" aria-label="Game telemetry and controls">
+        <div class="telemetry">
+          <div class="stat">
+            <span class="stat-label">Moves / Par</span>
+            <output class="stat-val" id="statMoves">0 / 3</output>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Cycle / Par</span>
+            <output class="stat-val" id="statCycles">0 / 1</output>
+          </div>
+          <div class="stat">
+            <span class="stat-label">Receptors</span>
+            <output class="stat-val" id="statRec">0 / 2</output>
+          </div>
+          <span class="status-badge" id="statusBadge" role="status" aria-live="polite">STANDBY</span>
+        </div>
+
+        <div class="controls">
+          <button type="button" class="btn btn-icon" id="btnRotCCW" title="Rotate selected ring CCW (←)" aria-label="Rotate selected ring counter-clockwise">↺</button>
+          <button type="button" class="btn btn-icon" id="btnRotCW" title="Rotate selected ring CW (→)" aria-label="Rotate selected ring clockwise">↻</button>
+          <span id="contextualControls" class="contextual-controls"></span>
+          <button type="button" class="btn" id="btnUndo" title="Undo (Z)">Undo</button>
+          <button type="button" class="btn" id="btnReset" title="Reset (R)">Reset</button>
+          <button type="button" class="btn" id="btnHint" title="Hint (H)">Hint</button>
+          <button type="button" class="btn" id="btnRun" title="Auto Run (P)">Run</button>
+          <button type="button" class="btn btn-primary" id="btnStep" title="Step Clockwork (Space)">Pulse</button>
+        </div>
+      </footer>
+    </div>
+
+    <!-- Victory / Resonance Lock Modal -->
+    <div class="modal-backdrop hidden" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="modal-card">
+        <h3 id="winTitle">Resonance Lock</h3>
+        <p class="modal-sub" id="winLevelName"></p>
+        <div class="modal-stars" id="winStars" aria-label="Stars earned"></div>
+        <div class="modal-stats">
+          <div class="stat"><span class="stat-label">Moves</span><span class="stat-val" id="winMoves"></span></div>
+          <div class="stat"><span class="stat-label">Cycles</span><span class="stat-val" id="winCycles"></span></div>
+          <div class="stat"><span class="stat-label">Faults</span><span class="stat-val" id="winFaults"></span></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnReplay">Replay</button>
+          <button type="button" class="btn btn-primary" id="btnNextLevel">Next Level</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls & Rules Modal -->
+    <div class="modal-backdrop hidden" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="modal-card help-card">
+        <h3 id="helpTitle">Controls &amp; Mechanics</h3>
+        <p class="modal-sub">Every receptor must receive its matching polarity cleanly at the end of a clockwork tick.</p>
+        <ul class="help-list">
+          <li><strong>Rotate Rings:</strong> Drag any ring around the hub, or select with <kbd>1</kbd>–<kbd>4</kbd> / <kbd>Tab</kbd> and press <kbd>←</kbd> <kbd>→</kbd> (<kbd>A</kbd> <kbd>D</kbd>).</li>
+          <li><strong>Commutators:</strong> Click the ⇄ Inverter or Gate dial on a bridge, or press <kbd>F</kbd> / <kbd>G</kbd>.</li>
+          <li><strong>Gear Clutches:</strong> Click the clutch pill between rings, or press <kbd>C</kbd>, to engage/disengage coupled turns.</li>
+          <li><strong>Phase Capacitors:</strong> Store Amber (+) or Cyan (−) power for 2 ticks so you can bridge auto-flipped core beats.</li>
+          <li><strong>Clockwork:</strong> <kbd>Space</kbd> Pulse 1 tick · <kbd>P</kbd> Auto Run · <kbd>Z</kbd> Undo · <kbd>R</kbd> Reset · <kbd>H</kbd> Hint.</li>
+        </ul>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-primary" id="btnCloseHelp">Got It</button>
+        </div>
+      </div>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
