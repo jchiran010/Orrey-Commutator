@@ -135,6 +135,9 @@ export class OrreryRenderer {
   }
 
   public snapAngles(level: LevelDef, state: GameState): void {
+    this.cachedEvalKey = '';
+    this.cachedCircuit = null;
+    this.cachedDCFlow = null;
     const targets: Record<string, number> = {};
     this.switchAngles = {};
     for (const ring of level.rings) {

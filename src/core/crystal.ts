@@ -103,8 +103,8 @@ export function stepCrystalPayload(
   crystal.x = cx + Math.cos(worldAngleRad) * carrierRadius;
   crystal.y = cy + Math.sin(worldAngleRad) * carrierRadius;
 
-  if (dt <= 0 || crystal.status === 'shattered') {
-    crystal.prevCarrierOmega = carrierOmega;
+  if (!Number.isFinite(dt) || dt <= 0 || !Number.isFinite(carrierOmega) || crystal.status === 'shattered') {
+    crystal.prevCarrierOmega = Number.isFinite(carrierOmega) ? carrierOmega : 0;
     return crystal;
   }
 

@@ -121,7 +121,7 @@ export function stepRotor(
   dt: number,
   config: RotorConfig = DEFAULT_ROTOR_CONFIG
 ): RotorKinematics {
-  if (dt <= 0) return getRotorKinematics(rotor);
+  if (!Number.isFinite(dt) || dt <= 0) return getRotorKinematics(rotor);
 
   const error = shortestAngleDelta(rotor.angleRad, rotor.targetAngleRad);
 

@@ -51,7 +51,10 @@ dom.btnMotion.addEventListener('click', () => controller.toggleReducedMotion());
 dom.btnStartPlay.addEventListener('click', () => controller.enterGame());
 dom.btnOpenLevelSelect.addEventListener('click', () => controller.openLevelSelect());
 dom.btnLevelSelectBack.addEventListener('click', () => controller.openMainMenu());
-dom.btnResetProgress.addEventListener('click', () => controller.resetCampaignProgress());
+dom.btnResetProgress.addEventListener('click', () => {
+  tutorialDismissed = false;
+  controller.resetCampaignProgress();
+});
 dom.btnTitleHelp.addEventListener('click', openHelp);
 dom.btnCloseHelp.addEventListener('click', closeHelp);
 

@@ -116,7 +116,7 @@ export function stepTiltingBeam(
   dt: number,
   config: BeamConfig = DEFAULT_BEAM_CONFIG
 ): TiltingBeamState {
-  if (dt <= 0) return beam;
+  if (!Number.isFinite(dt) || dt <= 0) return beam;
 
   // 1. Damped spring tracking target inclination
   const err = beam.targetInclinationRad - beam.inclinationRad;

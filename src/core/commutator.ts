@@ -136,7 +136,7 @@ export function triggerCommutatorFlip(
 
 /** Advance commutator flip transition progress and anti-bounce cooldown by `dt`. */
 export function stepCommutatorRuntime(runtime: CommutatorRuntimeState, dt: number): void {
-  if (dt <= 0) return;
+  if (!Number.isFinite(dt) || dt <= 0) return;
 
   if (runtime.cooldownRemaining > 0) {
     runtime.cooldownRemaining = Math.max(0, runtime.cooldownRemaining - dt);

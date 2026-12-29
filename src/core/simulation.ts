@@ -75,7 +75,7 @@ export function rotateRing(
   ringId: string,
   delta: number
 ): ActionResult {
-  if (state.won || delta === 0) {
+  if (state.won || !Number.isFinite(delta) || !Number.isInteger(delta) || delta === 0) {
     return { state, changed: false, event: { type: 'rotate', ringId, movedRings: {} } };
   }
 
