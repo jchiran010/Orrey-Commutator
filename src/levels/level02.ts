@@ -1,18 +1,23 @@
 import type { LevelDef } from '../core/types';
 
 /**
- * Level 2 — Split-Ring Reversal
- * Introduces: Split-ring ceramic insulation gaps, Amber (+) vs Cyan (−) polarity,
- * and a manual Commutator Inverter switch.
+ * Level 2 — Split-Ring Finale (High-Pressure Finale)
+ * Combines:
+ * - Epicycle arm commutator control (dual counter-sweeping harmonic arms)
+ * - Moving retrograde planetary arms & pulsed/burst rotating obstacle vanes
+ * - Spinning rotors with optional clutchable −1:1 coupling
+ * - 12V Direct Current dual-polarity split-ring maintenance (Amber + / Cyan −)
+ * - Crystal balancing under a 45-second harmonic pressure timer
  * Optimal solution: r0 +1, r1 +2, toggle cm1 ON, step (4 moves, 1 cycle).
  */
 export const level02: LevelDef = {
   id: 2,
-  title: 'Split-Ring Reversal',
-  subtitle: 'Isolate dual polarities with split-ring gaps and engage the commutator inverter.',
-  hint: 'Align the Inner arc to touch both 3 and 9 o’clock bridges, line the Outer split-ring arcs under their matching receptors, and flip the Commutator (⇄) to Cyan (−).',
+  title: 'Split-Ring Finale',
+  subtitle: 'High-pressure finale: master dual commutators, retrograde arms, spinning rotors, DC balance & crystal stability before pressure runs out.',
+  hint: 'Align Inner Ring (+1 CW) and Outer Ring (+2 CW) to separate Amber (+) and Cyan (−) across the split-ring gaps, flip the Commutator (F / ⇄) ON, keep the crystal steady, and Pulse (Space) before the pressure gauge hits 0!',
   parMoves: 4,
   parCycles: 1,
+  pressureSeconds: 45,
   detents: 8,
   hubInitialPolarity: 'pos',
   rings: [
@@ -46,7 +51,18 @@ export const level02: LevelDef = {
     { id: 'b1', fromRingId: 'r0', toRingId: 'r1', worldAngle: 2, commutatorId: 'cm1' },
     { id: 'b2', fromRingId: 'r0', toRingId: 'r1', worldAngle: 6 },
   ],
-  gearLinks: [],
+  gearLinks: [
+    {
+      id: 'g2_clutch',
+      label: 'Clutch −1:1',
+      driverRingId: 'r0',
+      drivenRingId: 'r1',
+      multiplier: -1,
+      bidirectional: true,
+      clutchable: true,
+      initiallyEngaged: false,
+    },
+  ],
   commutators: [
     {
       id: 'cm1',

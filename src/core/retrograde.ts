@@ -235,9 +235,9 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       id: `retro_${level.id}_a`,
       label: 'Retrograde Probe',
       orbitRadiusRatio: 0.935,
-      progradeSpeed: 0.28,
-      retrogradeAmp: 0.42,
-      retrogradeFreq: 1.05,
+      progradeSpeed: level.id === 2 ? 0.36 : 0.28,
+      retrogradeAmp: level.id === 2 ? 0.54 : 0.42,
+      retrogradeFreq: level.id === 2 ? 1.25 : 1.05,
       phaseOffsetRad: 0,
       tipRadiusRatio: 0.022,
     },
@@ -249,15 +249,37 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       label: 'Escapement Vane',
       orbitRadiusRatio: 0.935,
       arcSpanRad: 0.26,
-      speedRadPerSec: level.id >= 4 ? 0.55 : 0.42,
+      speedRadPerSec: level.id === 2 || level.id >= 4 ? 0.55 : 0.42,
       direction: -1,
       phaseOffsetRad: Math.PI,
-      pattern: level.id === 2 ? 'steady' : level.id === 3 ? 'pulsed' : level.id === 4 ? 'oscillating' : 'burst',
+      pattern: level.id === 2 ? 'burst' : level.id === 3 ? 'pulsed' : level.id === 4 ? 'oscillating' : 'burst',
       hitRadiusRatio: 0.028,
     },
   ];
 
-  if (level.id >= 5) {
+  if (level.id === 2) {
+    arms.push({
+      id: `retro_${level.id}_b`,
+      label: 'Counter Retrograde Probe',
+      orbitRadiusRatio: 0.935,
+      progradeSpeed: -0.31,
+      retrogradeAmp: 0.46,
+      retrogradeFreq: 1.15,
+      phaseOffsetRad: Math.PI,
+      tipRadiusRatio: 0.020,
+    });
+    obstacles.push({
+      id: `obs_${level.id}_b`,
+      label: 'Pulsed Finale Vane',
+      orbitRadiusRatio: 0.935,
+      arcSpanRad: 0.22,
+      speedRadPerSec: 0.52,
+      direction: 1,
+      phaseOffsetRad: Math.PI / 2,
+      pattern: 'pulsed',
+      hitRadiusRatio: 0.024,
+    });
+  } else if (level.id >= 5) {
     obstacles.push({
       id: `obs_${level.id}_b`,
       label: 'Counter Vane',

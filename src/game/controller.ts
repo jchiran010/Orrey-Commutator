@@ -47,6 +47,8 @@ export interface Snapshot {
   selectedRingId: string | null;
   fusesRemaining: number;
   maxFuses: number;
+  /** Remaining high-pressure countdown seconds, or null if level has no timer. */
+  pressureRemainingSec: number | null;
   canUndo: boolean;
   autoRunning: boolean;
   hintVisible: boolean;
@@ -73,6 +75,8 @@ export class GameController {
   private hoveredControlId: string | null = null;
   private autoRunning = false;
   private autoTimer = 0;
+  private pressureRemainingSec: number | null = null;
+  private lastPressureSecShown: number | null = null;
   private hintVisible = false;
   private toast: string | null = null;
   private toastKind: 'info' | 'warn' | 'ok' = 'info';
@@ -98,6 +102,8 @@ export class GameController {
 
     this.level = LEVELS[0];
     this.state = createInitialState(this.level);
+    this.pressureRemainingSec = this.level.pressureSeconds ?? null;
+    this.lastPressureSecShown = this.pressureRemainingSec;
     this.initCommRuntime(this.level);
     this.selectedRingId = this.level.rings[0]?.id ?? null;
     this.renderer.snapAngles(this.level, this.state);
@@ -207,6 +213,7 @@ export class GameController {
       selectedRingId: this.selectedRingId,
       fusesRemaining: Math.max(0, MAX_FUSES - this.state.faults),
       maxFuses: MAX_FUSES,
+      pressureRemainingSec: this.pressureRemainingSec,
       canUndo: this.history.length > 0 && this.fsm.getState() === 'playing',
       autoRunning: this.autoRunning,
       hintVisible: this.hintVisible,
@@ -236,6 +243,8 @@ export class GameController {
     this.selectedRingId = lvl.rings[0]?.id ?? null;
     this.autoRunning = false;
     this.autoTimer = 0;
+    this.pressureRemainingSec = lvl.pressureSeconds ?? null;
+    this.lastPressureSecShown = this.pressureRemainingSec !== null ? Math.ceil(this.pressureRemainingSec) : null;
     this.hintVisible = false;
     this.toast = null;
     this.renderer.snapAngles(lvl, this.state);
@@ -671,6 +680,27 @@ export class GameController {
       if (this.autoTimer <= 0) {
         this.autoTimer = 1.05;
         this.doStepTick();
+      }
+    }
+
+    // High-pressure finale countdown timer (runs only while actively playing)
+    if (
+      this.fsm.getState() === 'playing' &&
+      !this.state.won &&
+      this.pressureRemainingSec !== null
+    ) {
+      this.pressureRemainingSec = Math.max(0, this.pressureRemainingSec - dt);
+      const shown = Math.ceil(this.pressureRemainingSec);
+      if (this.pressureRemainingSec <= 0) {
+        this.autoRunning = false;
+        this.audio.playShort();
+        this.renderer.spawnShortSparks(this.level, this.state, 36);
+        this.renderer.shockCrystal(3.5);
+        this.showToast('Pressure exceeded! Circuit breaker tripped.', 'warn', 3.4);
+        this.fsm.transition('game_over', 'pressure_timeout');
+      } else if (shown !== this.lastPressureSecShown) {
+        this.lastPressureSecShown = shown;
+        this.emit();
       }
     }
   }

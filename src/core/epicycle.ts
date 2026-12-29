@@ -160,7 +160,18 @@ export function createEpicycleArmsForLevel(level: LevelDef): EpicycleArmDef[] {
       polarity: 'pos',
     });
   }
-  if (level.rings.length >= 3) {
+  if (level.rings.length >= 2 && level.id === 2) {
+    arms.push({
+      id: `epi_${level.id}_1`,
+      label: 'Finale Counter-Epicycle',
+      mountRingId: level.rings[1].id,
+      mountLocalDetent: Math.floor(level.detents / 2),
+      armLengthRatio: 0.17,
+      gearRatio: -2,
+      phaseOffsetRad: Math.PI / 3,
+      polarity: 'neg',
+    });
+  } else if (level.rings.length >= 3) {
     arms.push({
       id: `epi_${level.id}_1`,
       label: 'Harmonic Counter-Arm',

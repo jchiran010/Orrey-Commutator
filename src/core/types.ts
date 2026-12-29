@@ -112,6 +112,8 @@ export interface LevelDef {
   hint: string;
   parMoves: number;
   parCycles: number;
+  /** Optional countdown pressure limit (seconds) for high-pressure finale levels. */
+  pressureSeconds?: number;
   detents: number;
   hubInitialPolarity?: Polarity;
   hubCommutatorId?: string;

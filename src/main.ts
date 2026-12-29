@@ -196,7 +196,7 @@ function renderLevelGrid(snap: Snapshot): void {
 }
 
 function renderUI(snap: Snapshot): void {
-  const { screen, level, state, circuit, dcFlow, tutorial, save, fusesRemaining, maxFuses } = snap;
+  const { screen, level, state, circuit, dcFlow, tutorial, save, fusesRemaining, maxFuses, pressureRemainingSec } = snap;
 
   // Screen overlay visibility strictly driven by the 6-state FSM
   dom.titleScreen.classList.toggle('hidden', screen !== 'main_menu');
@@ -245,6 +245,16 @@ function renderUI(snap: Snapshot): void {
   dom.statFuses.textContent = '●'.repeat(fusesRemaining) + '○'.repeat(maxFuses - fusesRemaining);
   dom.statFuses.className = `stat-val fuse-pips${fusesRemaining <= 1 ? ' low' : ''}`;
   dom.statFuses.setAttribute('aria-label', `${fusesRemaining} of ${maxFuses} fuses intact`);
+
+  if (pressureRemainingSec !== null) {
+    const secs = Math.ceil(pressureRemainingSec);
+    dom.statPressureWrap.classList.remove('hidden', 'warn', 'crit');
+    if (secs <= 10) dom.statPressureWrap.classList.add('crit');
+    else if (secs <= 20) dom.statPressureWrap.classList.add('warn');
+    dom.statPressure.textContent = `${secs}s`;
+  } else {
+    dom.statPressureWrap.classList.add('hidden');
+  }
 
   if (dcFlow.status === 'short') {
     dom.statDC.textContent = `${dcFlow.totalCurrentA.toFixed(1)}A SURGE`;

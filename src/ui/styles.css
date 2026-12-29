@@ -536,6 +536,24 @@ kbd {
   min-width: 112px;
 }
 
+.stat-pressure {
+  min-width: 78px;
+}
+
+.stat-pressure.warn .stat-val {
+  color: var(--amber);
+}
+
+.stat-pressure.crit {
+  border-color: var(--short);
+  background: var(--short-soft);
+}
+
+.stat-pressure.crit .stat-val {
+  color: #ffb0cc;
+  animation: statusPulse 0.7s ease-in-out infinite;
+}
+
 .stat-dc {
   min-width: 112px;
 }
