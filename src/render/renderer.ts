@@ -1,4 +1,5 @@
 import { evaluateCircuit } from '../core/circuit';
+import { easedFlipProgress, type CommutatorRuntimeState } from '../core/commutator';
 import { arcSpanDetents, detentToRadians } from '../core/math';
 import { RotorSystem, type RotorKinematics } from '../core/rotor';
 import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
@@ -41,6 +42,7 @@ export interface RenderOptions {
   hoveredControlId: string | null;
   reducedMotion: boolean;
   autoRunning?: boolean;
+  commRuntime?: Record<string, CommutatorRuntimeState>;
 }
 
 export class OrreryRenderer {
@@ -197,16 +199,21 @@ export class OrreryRenderer {
     this.rotors.syncTargets(targets, opts.reducedMotion);
     const displayAngles = this.rotors.getAngles();
 
-    // Smooth animation for inverter dials (0 -> PI) and knife-switch gates (0 closed -> 1 open)
+    // Synchronize inverter dials (0 -> PI) and knife-switch gates (0 closed -> 1 open)
+    // using deterministic ease-out cubic progress from CommutatorRuntimeState
     for (const comm of level.commutators) {
       if (comm.mode === 'hub') continue;
       const on = state.commutators[comm.id] ?? comm.initialState;
       const target = comm.mode === 'invert' ? (on ? Math.PI : 0) : on ? 0 : 1;
-      if (this.switchAngles[comm.id] === undefined || opts.reducedMotion) {
+      const prev = comm.mode === 'invert' ? (on ? 0 : Math.PI) : on ? 1 : 0;
+      const rt = opts.commRuntime?.[comm.id];
+
+      if (opts.reducedMotion || this.switchAngles[comm.id] === undefined) {
         this.switchAngles[comm.id] = target;
+      } else if (rt && rt.isFlipping) {
+        this.switchAngles[comm.id] = prev + (target - prev) * easedFlipProgress(rt);
       } else {
-        const factor = 1 - Math.exp(-14 * safeDt);
-        this.switchAngles[comm.id] += (target - this.switchAngles[comm.id]) * factor;
+        this.switchAngles[comm.id] = target;
       }
     }
 

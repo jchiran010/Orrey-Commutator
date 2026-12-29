@@ -1,6 +1,15 @@
 import { ClockworkAudio } from '../audio/synth';
 import { evaluateCircuit } from '../core/circuit';
 import {
+  canFlipCommutator,
+  computeAutoFlipCountdown,
+  createCommutatorRuntime,
+  evaluateBrushAlignment,
+  stepCommutatorRuntime,
+  triggerCommutatorFlip,
+  type CommutatorRuntimeState,
+} from '../core/commutator';
+import {
   cloneState,
   computeStars,
   createInitialState,
@@ -54,6 +63,7 @@ export class GameController {
   private level: LevelDef;
   private state: GameState;
   private history: GameState[] = [];
+  private commRuntime: Record<string, CommutatorRuntimeState> = {};
   private selectedRingId: string | null = null;
   private hoveredRingId: string | null = null;
   private hoveredControlId: string | null = null;
@@ -84,6 +94,7 @@ export class GameController {
 
     this.level = LEVELS[0];
     this.state = createInitialState(this.level);
+    this.initCommRuntime(this.level);
     this.selectedRingId = this.level.rings[0]?.id ?? null;
     this.renderer.snapAngles(this.level, this.state);
 
@@ -204,6 +215,7 @@ export class GameController {
     if (!lvl) return;
     this.level = lvl;
     this.state = createInitialState(lvl);
+    this.initCommRuntime(lvl);
     this.history = [];
     this.selectedRingId = lvl.rings[0]?.id ?? null;
     this.autoRunning = false;
@@ -273,6 +285,11 @@ export class GameController {
     const comm = this.level.commutators.find((c) => c.id === hubId);
     if (comm && !comm.locked) {
       this.doToggleCommutator(comm.id);
+    } else if (comm?.autoPeriod) {
+      const cd = computeAutoFlipCountdown(comm.autoPeriod, this.state.cycles);
+      const beatWord = cd.ticksUntilFlip === 1 ? 'beat' : 'beats';
+      this.showToast(`Auto-core flips in ${cd.ticksUntilFlip} ${beatWord} — press Space to Pulse.`, 'info', 2.2);
+      this.emit();
     } else {
       this.showToast('Auto-commutating core flips every beat — press Space to Pulse.', 'info', 2.2);
       this.emit();
@@ -318,19 +335,78 @@ export class GameController {
     }
   }
 
+  private initCommRuntime(level: LevelDef): void {
+    this.commRuntime = {};
+    for (const comm of level.commutators) {
+      this.commRuntime[comm.id] = createCommutatorRuntime(comm, this.state.commutators[comm.id]);
+    }
+  }
+
   public doToggleCommutator(commutatorId: string): void {
     this.audio.unlock();
+    const comm = this.level.commutators.find((c) => c.id === commutatorId);
+    if (!comm) return;
+
+    const rt = this.commRuntime[commutatorId] ?? createCommutatorRuntime(comm, this.state.commutators[commutatorId]);
+    this.commRuntime[commutatorId] = rt;
+    const gate = canFlipCommutator(comm, rt);
+    if (!gate.allowed) {
+      this.audio.playJam();
+      this.showToast(gate.reason ?? 'Commutator locked', 'warn', 1.8);
+      this.emit();
+      return;
+    }
+
+    // Evaluate live brush alignment against adjacent ring brass arcs at bridge azimuth
+    let aligned = false;
+    let bestErr = Math.PI;
+    const bridge = this.level.bridges.find((b) => b.commutatorId === commutatorId);
+    if (bridge) {
+      const candidateRingIds = [bridge.fromRingId, bridge.toRingId].filter((id) => id !== 'hub');
+      for (const rId of candidateRingIds) {
+        const ring = this.level.rings.find((r) => r.id === rId);
+        if (!ring) continue;
+        const k = this.renderer.getRotorKinematics(rId);
+        const angle = k ? k.angleRad : ((this.state.offsets[rId] ?? 0) / ring.detents) * Math.PI * 2;
+        const resAlign = evaluateBrushAlignment(angle, ring.detents, bridge.worldAngle, ring.arcs);
+        if (resAlign.errorRad < bestErr) bestErr = resAlign.errorRad;
+        if (resAlign.aligned) aligned = true;
+      }
+    }
+
     const prev = cloneState(this.state);
     const res = toggleCommutator(this.level, this.state, commutatorId);
     if (res.changed && res.event.type === 'commutator') {
       this.history.push(prev);
       this.state = res.state;
+      const rating = triggerCommutatorFlip(
+        rt,
+        res.event.state,
+        aligned,
+        bestErr,
+        false,
+        this.save.reducedMotion
+      );
       this.audio.playCommutator(res.event.state);
-      const comm = this.level.commutators.find((c) => c.id === commutatorId);
-      if (comm?.mode === 'invert') {
-        this.showToast(res.event.state ? 'Inverter ON (+ ↔ −)' : 'Inverter bypassed', 'info', 1.6);
-      } else if (comm?.mode === 'gate') {
-        this.showToast(res.event.state ? 'Gate closed (conducting)' : 'Gate open (isolated)', 'info', 1.6);
+
+      const suffix =
+        rating === 'perfect'
+          ? ' · Perfect lock'
+          : rating === 'aligned'
+          ? ' · Aligned'
+          : '';
+      if (comm.mode === 'invert') {
+        this.showToast(
+          `${res.event.state ? 'Inverter ON (+ ↔ −)' : 'Inverter bypassed'}${suffix}`,
+          rating === 'perfect' ? 'ok' : 'info',
+          1.7
+        );
+      } else if (comm.mode === 'gate') {
+        this.showToast(
+          `${res.event.state ? 'Gate closed (conducting)' : 'Gate open (isolated)'}${suffix}`,
+          rating === 'perfect' ? 'ok' : 'info',
+          1.7
+        );
       }
       this.emit();
     }
@@ -376,6 +452,17 @@ export class GameController {
         ? this.level.commutators.find((c) => c.id === this.level.hubCommutatorId)
         : undefined;
       if (hubComm?.autoPeriod && this.state.cycles % hubComm.autoPeriod === 0) {
+        const hubRt = this.commRuntime[hubComm.id];
+        if (hubRt) {
+          triggerCommutatorFlip(
+            hubRt,
+            this.state.commutators[hubComm.id] ?? false,
+            true,
+            0,
+            true,
+            this.save.reducedMotion
+          );
+        }
         const nextPol = this.state.commutators[hubComm.id] ? 'Amber (+)' : 'Cyan (−)';
         this.showToast(`Core auto-flipped to ${nextPol}`, 'info', 2.0);
       }
@@ -548,6 +635,11 @@ export class GameController {
     // Advance damped spring-damper spinning rotor kinematics at fixed 60 Hz cadence
     this.renderer.stepPhysics(dt, this.level, this.state, this.save.reducedMotion);
 
+    // Advance flip-driven commutator changeover & cooldown timers
+    for (const rt of Object.values(this.commRuntime)) {
+      stepCommutatorRuntime(rt, dt);
+    }
+
     if (this.toastTimer > 0) {
       this.toastTimer -= dt;
       if (this.toastTimer <= 0 && this.toast !== null) {
@@ -573,6 +665,7 @@ export class GameController {
       hoveredControlId: this.hoveredControlId,
       reducedMotion: this.save.reducedMotion,
       autoRunning: this.autoRunning,
+      commRuntime: this.commRuntime,
     });
     if (this.selectedRingId) {
       const k = this.renderer.getRotorKinematics(this.selectedRingId);
