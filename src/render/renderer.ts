@@ -1,5 +1,11 @@
 import { evaluateCircuit } from '../core/circuit';
 import {
+  detectOrreryCollisions,
+  type CircleBody,
+  type CollisionEvent,
+  type SegmentBody,
+} from '../core/collision';
+import {
   createTiltingBeamState,
   resetTiltingBeam,
   setBeamTargetInclination,
@@ -14,6 +20,7 @@ import {
   stepCrystalPayload,
   type CrystalPayloadState,
 } from '../core/crystal';
+import { computeEpicyclePose, createEpicycleArmsForLevel } from '../core/epicycle';
 import { calculateDCFlow, type DCFlowReport } from '../core/current';
 import { arcSpanDetents, detentToRadians } from '../core/math';
 import { RotorSystem, type RotorKinematics } from '../core/rotor';
@@ -72,10 +79,15 @@ export class OrreryRenderer {
   private shockwaves: Shockwave[] = [];
   private jamFlash = 0;
   private lastGeom: BoardGeometry | null = null;
+  private activeCollisions: CollisionEvent[] = [];
   private time = 0;
 
   public getGeometry(): BoardGeometry | null {
     return this.lastGeom;
+  }
+
+  public getActiveCollisions(): CollisionEvent[] {
+    return this.activeCollisions;
   }
 
   public getRotorKinematics(ringId: string): RotorKinematics | null {
@@ -360,7 +372,13 @@ export class OrreryRenderer {
       }
     }
 
-    // 10. Shockwaves & particle bursts
+    // 10. Live collision detection across planetary arms, crystal, nodes, bridges & stops
+    this.activeCollisions = this.evaluateLiveCollisions(level, geom, displayAngles);
+    if (!opts.reducedMotion) {
+      this.drawCollisionMarkers(ctx, this.activeCollisions);
+    }
+
+    // 11. Shockwaves & particle bursts
     this.updateAndDrawEffects(ctx, safeDt, opts.reducedMotion);
 
     // 11. Subtle bottom-right Tilting Balance Beam inclinometer (wide viewports)
@@ -686,6 +704,119 @@ export class OrreryRenderer {
     }
 
     ctx.restore();
+  }
+
+  private evaluateLiveCollisions(
+    level: LevelDef,
+    geom: BoardGeometry,
+    displayAngles: Record<string, number>
+  ): CollisionEvent[] {
+    const armsDef = createEpicycleArmsForLevel(level);
+    const arms: SegmentBody[] = [];
+    const armTips: CircleBody[] = [];
+
+    for (const arm of armsDef) {
+      const carrier = geom.ringById[arm.mountRingId];
+      if (!carrier) continue;
+      const carrierAngle = displayAngles[arm.mountRingId] ?? 0;
+      const carrierOmega = this.rotors.getKinematics(arm.mountRingId)?.angularVelocity ?? 0;
+      const armLen = Math.max(18, geom.maxRadius * arm.armLengthRatio * 0.62);
+      const pose = computeEpicyclePose(
+        arm,
+        level.detents,
+        geom.cx,
+        geom.cy,
+        carrier.radius,
+        armLen,
+        carrierAngle,
+        carrierOmega
+      );
+      arms.push({
+        id: arm.id,
+        x0: pose.pivotX,
+        y0: pose.pivotY,
+        x1: pose.tipX,
+        y1: pose.tipY,
+        thickness: 6,
+      });
+      armTips.push({ id: `${arm.id}:tip`, x: pose.tipX, y: pose.tipY, r: 5 });
+    }
+
+    const nodes: CircleBody[] = [];
+    for (const ring of level.rings) {
+      const layout = geom.ringById[ring.id];
+      const dispAngle = displayAngles[ring.id] ?? 0;
+      const nodeR = Math.max(11, Math.min(layout.halfWidth * 0.94, geom.maxRadius * 0.058));
+      for (const node of ring.nodes) {
+        const a = -Math.PI / 2 + dispAngle + (node.angle / ring.detents) * Math.PI * 2;
+        nodes.push({
+          id: node.id,
+          x: geom.cx + Math.cos(a) * layout.radius,
+          y: geom.cy + Math.sin(a) * layout.radius,
+          r: nodeR,
+        });
+      }
+    }
+
+    const bridges: CircleBody[] = [];
+    for (const bridge of level.bridges) {
+      const a = detentToRadians(bridge.worldAngle, level.detents);
+      const toLayout = geom.ringById[bridge.toRingId];
+      if (toLayout) {
+        bridges.push({
+          id: bridge.id,
+          x: geom.cx + Math.cos(a) * toLayout.radius,
+          y: geom.cy + Math.sin(a) * toLayout.radius,
+          r: Math.max(8, geom.maxRadius * 0.03),
+        });
+      }
+    }
+
+    const crystalBody: CircleBody | null = this.crystal
+      ? {
+          id: 'crystal',
+          x: this.crystal.x,
+          y: this.crystal.y,
+          r: Math.max(12, geom.maxRadius * 0.046),
+        }
+      : null;
+
+    return detectOrreryCollisions({
+      arms,
+      armTips,
+      crystal: crystalBody,
+      nodes,
+      bridges,
+      rings: geom.rings.map((r) => ({
+        id: r.id,
+        cx: geom.cx,
+        cy: geom.cy,
+        innerR: r.innerR,
+        outerR: r.outerR,
+      })),
+      beamCrystalPos: this.beam.crystalPos,
+    });
+  }
+
+  private drawCollisionMarkers(ctx: CanvasRenderingContext2D, events: CollisionEvent[]): void {
+    for (const ev of events) {
+      if (ev.kind === 'crystal_beam_stop') continue;
+      const color =
+        ev.severity === 'impact'
+          ? THEME.shortGlow
+          : ev.severity === 'warn'
+          ? THEME.posGlow
+          : THEME.negCore;
+      const pulse = 5 + 2.5 * (0.5 + 0.5 * Math.sin(this.time * 14));
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(ev.contactX, ev.contactY, pulse, 0, Math.PI * 2);
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = ev.severity === 'contact' ? 0.55 : 0.85;
+      ctx.lineWidth = ev.severity === 'contact' ? 1.3 : 2;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 
   private updateAndDrawEffects(ctx: CanvasRenderingContext2D, dt: number, reducedMotion: boolean): void {
