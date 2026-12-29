@@ -1,4 +1,11 @@
 import { evaluateCircuit } from '../core/circuit';
+import {
+  createTiltingBeamState,
+  resetTiltingBeam,
+  setBeamTargetInclination,
+  stepTiltingBeam,
+  type TiltingBeamState,
+} from '../core/beam';
 import { easedFlipProgress, type CommutatorRuntimeState } from '../core/commutator';
 import {
   applyCrystalShock,
@@ -20,6 +27,7 @@ import {
   drawCrystalPayload,
   drawElectricArc,
   drawRingNodes,
+  drawTiltingBeam,
   signalColors,
 } from './objects';
 import { THEME } from './theme';
@@ -58,6 +66,7 @@ export class OrreryRenderer {
   private background = new CelestialBackground();
   private rotors = new RotorSystem();
   private crystal: CrystalPayloadState | null = null;
+  private beam: TiltingBeamState = createTiltingBeamState(0);
   private switchAngles: Record<string, number> = {};
   private particles: Particle[] = [];
   private shockwaves: Shockwave[] = [];
@@ -75,6 +84,10 @@ export class OrreryRenderer {
 
   public getCrystalState(): CrystalPayloadState | null {
     return this.crystal;
+  }
+
+  public getBeamState(): TiltingBeamState {
+    return this.beam;
   }
 
   public shockCrystal(impulse: number): void {
@@ -107,7 +120,14 @@ export class OrreryRenderer {
           rk.angleRad,
           rk.angularVelocity
         );
+        // Couple tilting balance beam smoothly to crystal cradle tilt
+        setBeamTargetInclination(this.beam, reducedMotion ? 0 : this.crystal.tiltRad * 0.9);
       }
+    }
+    if (reducedMotion) {
+      resetTiltingBeam(this.beam);
+    } else {
+      stepTiltingBeam(this.beam, dt);
     }
   }
 
@@ -120,6 +140,7 @@ export class OrreryRenderer {
     this.rotors.snapAll(targets);
     if (!this.crystal) this.crystal = createCrystalPayload(level);
     else resetCrystalPayload(this.crystal, level);
+    resetTiltingBeam(this.beam);
     for (const comm of level.commutators) {
       if (comm.mode === 'hub') continue;
       const on = state.commutators[comm.id] ?? comm.initialState;
@@ -341,6 +362,12 @@ export class OrreryRenderer {
 
     // 10. Shockwaves & particle bursts
     this.updateAndDrawEffects(ctx, safeDt, opts.reducedMotion);
+
+    // 11. Subtle bottom-right Tilting Balance Beam inclinometer (wide viewports)
+    if (width >= 680 && height >= 360) {
+      const halfLen = Math.min(72, width * 0.09);
+      drawTiltingBeam(ctx, this.beam, width - halfLen - 34, height - 42, halfLen);
+    }
   }
 
   private drawBridges(

@@ -1,3 +1,8 @@
+import {
+  DEFAULT_BEAM_CONFIG,
+  computeBeamGeometry,
+  type TiltingBeamState,
+} from '../core/beam';
 import type { CrystalPayloadState } from '../core/crystal';
 import { detentToRadians } from '../core/math';
 import {
@@ -550,5 +555,113 @@ export function drawCrystalPayload(
   }
 
   ctx.restore();
+  ctx.restore();
+}
+
+/**
+ * Draw the antique brass Tilting Balance Beam inclinometer showing real-time
+ * beam inclination angle, safe/caution/danger balance zones, and the rolling crystal bead.
+ */
+export function drawTiltingBeam(
+  ctx: CanvasRenderingContext2D,
+  beam: TiltingBeamState,
+  x: number,
+  y: number,
+  halfLength: number
+): void {
+  const geom = computeBeamGeometry(beam, x, y, halfLength);
+  const safeHalf = halfLength * DEFAULT_BEAM_CONFIG.safeHalfWidth;
+  const cautionHalf = halfLength * DEFAULT_BEAM_CONFIG.cautionHalfWidth;
+
+  const zoneColor =
+    beam.zone === 'safe'
+      ? THEME.okGreen
+      : beam.zone === 'caution'
+      ? THEME.posGlow
+      : THEME.shortGlow;
+
+  ctx.save();
+  // Soft recessed instrument backing plaque
+  ctx.fillStyle = 'rgba(10, 15, 26, 0.72)';
+  ctx.strokeStyle = 'rgba(214, 180, 108, 0.28)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect(x - halfLength - 18, y - 24, (halfLength + 18) * 2, 48, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Pivot fulcrum triangle beneath center
+  ctx.fillStyle = THEME.brassMid;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 2);
+  ctx.lineTo(x - 6, y + 12);
+  ctx.lineTo(x + 6, y + 12);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inclined rail & balance zone bands
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(beam.inclinationRad);
+
+  // Danger outer rail
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(255, 69, 136, 0.55)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-halfLength, 0);
+  ctx.lineTo(halfLength, 0);
+  ctx.stroke();
+
+  // Caution mid rail
+  ctx.strokeStyle = 'rgba(255, 184, 48, 0.65)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-cautionHalf, 0);
+  ctx.lineTo(cautionHalf, 0);
+  ctx.stroke();
+
+  // Safe center balance corridor
+  ctx.strokeStyle = 'rgba(99, 230, 168, 0.85)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-safeHalf, 0);
+  ctx.lineTo(safeHalf, 0);
+  ctx.stroke();
+
+  // Brass end-stop caps
+  ctx.fillStyle = THEME.brassLight;
+  ctx.fillRect(-halfLength - 2, -6, 3.5, 12);
+  ctx.fillRect(halfLength - 1.5, -6, 3.5, 12);
+
+  // Center equilibrium notch
+  ctx.fillStyle = '#fff5d4';
+  ctx.fillRect(-0.75, -7, 1.5, 14);
+  ctx.restore();
+
+  // Rolling crystal bead projected along the inclined beam
+  ctx.beginPath();
+  ctx.arc(geom.crystalX, geom.crystalY, 5.2, 0, Math.PI * 2);
+  ctx.fillStyle = '#f4fdff';
+  ctx.shadowColor = zoneColor;
+  ctx.shadowBlur = 10;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = zoneColor;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Tiny inclination & zone label
+  const sign = geom.inclinationDeg >= 0 ? '+' : '';
+  ctx.fillStyle = zoneColor;
+  ctx.font = '700 9.5px ui-monospace, Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(
+    `BEAM ${sign}${geom.inclinationDeg.toFixed(1)}° · ${beam.zone.toUpperCase()}`,
+    x,
+    y - 14
+  );
+
   ctx.restore();
 }
