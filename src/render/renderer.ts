@@ -4,7 +4,7 @@ import { RotorSystem, type RotorKinematics } from '../core/rotor';
 import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
 import { CelestialBackground } from './background';
 import { computeBoardGeometry, type BoardGeometry } from './geometry';
-import { drawArmillaryHub, drawBrushCaliper, drawGearTrains } from './mechanical';
+import { drawArmillaryHub, drawBrushCaliper, drawEpicycleArms, drawGearTrains } from './mechanical';
 import {
   drawClutchWidgets,
   drawCommutatorWidgets,
@@ -243,6 +243,16 @@ export class OrreryRenderer {
 
     // 5. Contact brush calipers where bridges grip the rings
     this.drawBridgeCalipers(ctx, level, circuit.bridgeEvals, geom);
+
+    // 5b. Mechanically coupled epicycle arms, locus tracks & contact styluses
+    drawEpicycleArms(
+      ctx,
+      level,
+      geom,
+      displayAngles,
+      (id) => this.rotors.getKinematics(id),
+      opts.reducedMotion
+    );
 
     // 6. Animated game objects (Receptors, Leyden Capacitors, Relay Pins)
     for (let i = 0; i < level.rings.length; i++) {

@@ -1,4 +1,11 @@
+import {
+  computeEpicyclePose,
+  createEpicycleArmsForLevel,
+  sampleEpicycleTrace,
+  type EpicycleTargetPoint,
+} from '../core/epicycle';
 import { detentToRadians } from '../core/math';
+import type { RotorKinematics } from '../core/rotor';
 import { SIGNAL_SHORT, type CircuitEval, type GameState, type LevelDef } from '../core/types';
 import { getClutchPosition, type BoardGeometry } from './geometry';
 import { THEME } from './theme';
@@ -80,6 +87,162 @@ export function drawSpurGear(
   ctx.restore();
 }
 
+/**
+ * Draw mechanically coupled brass epicycle arms mounted on carrier rings,
+ * faint engraved epitrochoid locus guides, rotating pivot pinions,
+ * and live contact-engagement arcs when an arm tip aligns near a bridge or node.
+ */
+export function drawEpicycleArms(
+  ctx: CanvasRenderingContext2D,
+  level: LevelDef,
+  geom: BoardGeometry,
+  displayAngles: Record<string, number>,
+  getKinematics: (ringId: string) => RotorKinematics | null,
+  reducedMotion: boolean
+): void {
+  const arms = createEpicycleArmsForLevel(level);
+  if (arms.length === 0) return;
+
+  // Gather world contact targets from fixed radial bridge junctions
+  const targets: EpicycleTargetPoint[] = [];
+  for (const bridge of level.bridges) {
+    const a = detentToRadians(bridge.worldAngle, level.detents);
+    const toLayout = geom.ringById[bridge.toRingId];
+    if (toLayout) {
+      targets.push({
+        id: `${bridge.id}:to`,
+        x: geom.cx + Math.cos(a) * toLayout.radius,
+        y: geom.cy + Math.sin(a) * toLayout.radius,
+      });
+    }
+  }
+
+  for (const arm of arms) {
+    const carrier = geom.ringById[arm.mountRingId];
+    if (!carrier) continue;
+
+    const carrierAngle = displayAngles[arm.mountRingId] ?? 0;
+    const carrierOmega = getKinematics(arm.mountRingId)?.angularVelocity ?? 0;
+    const armLen = Math.max(18, geom.maxRadius * arm.armLengthRatio * 0.62);
+
+    // 1. Subtle engraved epitrochoid locus guide curve
+    const trace = sampleEpicycleTrace(
+      arm,
+      level.detents,
+      geom.cx,
+      geom.cy,
+      carrier.radius,
+      armLen,
+      64
+    );
+    ctx.save();
+    ctx.beginPath();
+    trace.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.closePath();
+    ctx.setLineDash([2, 6]);
+    ctx.strokeStyle =
+      arm.polarity === 'pos'
+        ? 'rgba(230, 196, 120, 0.14)'
+        : 'rgba(40, 216, 240, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 2. Compute exact epicycle pose & mechanical contacts
+    const pose = computeEpicyclePose(
+      arm,
+      level.detents,
+      geom.cx,
+      geom.cy,
+      carrier.radius,
+      armLen,
+      carrierAngle,
+      carrierOmega,
+      targets,
+      Math.max(16, geom.maxRadius * 0.068)
+    );
+
+    const bestContact = pose.contacts[0];
+    const accentGlow = arm.polarity === 'pos' ? THEME.posGlow : THEME.negGlow;
+    const accentCore = arm.polarity === 'pos' ? THEME.posCore : THEME.negCore;
+
+    // 3. Tapered slotted brass epicycle arm
+    ctx.save();
+    ctx.translate(pose.pivotX, pose.pivotY);
+    ctx.rotate(pose.armWorldAngleRad);
+
+    ctx.beginPath();
+    ctx.moveTo(-4, -4.2);
+    ctx.lineTo(armLen, -2.0);
+    ctx.lineTo(armLen, 2.0);
+    ctx.lineTo(-4, 4.2);
+    ctx.closePath();
+    const armGrad = ctx.createLinearGradient(0, -4, 0, 4);
+    armGrad.addColorStop(0, '#f3d796');
+    armGrad.addColorStop(0.55, '#b58d4b');
+    armGrad.addColorStop(1, '#5b4322');
+    ctx.fillStyle = armGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 240, 198, 0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // Decorative machined lightening slot down the arm
+    if (armLen > 24) {
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(armLen * 0.24, -1.1, armLen * 0.50, 2.2, 1.1);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Tiny rotating planetary pinion gear at the pivot mount
+    drawSpurGear(
+      ctx,
+      pose.pivotX,
+      pose.pivotY,
+      Math.max(6.5, carrier.halfWidth * 0.52),
+      8,
+      pose.armWorldAngleRad * 0.8,
+      true
+    );
+
+    // 5. Contact engagement glow arc if tip nears/engages a bridge target
+    if (bestContact && !reducedMotion) {
+      const target = targets.find((t) => t.id === bestContact.targetId);
+      if (target) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pose.tipX, pose.tipY);
+        ctx.lineTo(target.x, target.y);
+        ctx.strokeStyle = bestContact.engaged ? accentCore : accentGlow;
+        ctx.globalAlpha = bestContact.engaged ? 0.85 : bestContact.proximity * 0.55;
+        ctx.lineWidth = bestContact.engaged ? 2.2 : 1.2;
+        ctx.setLineDash(bestContact.engaged ? [] : [3, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6. Glowing jewel contact stylus at the arm tip
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pose.tipX, pose.tipY, bestContact?.engaged ? 4.8 : 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = bestContact?.engaged ? '#ffffff' : accentCore;
+    ctx.shadowColor = accentGlow;
+    ctx.shadowBlur = bestContact?.engaged ? 14 : 7;
+    ctx.fill();
+    ctx.strokeStyle = THEME.brassLight;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
 /** Draw mechanical meshing gears along coupled gear links driven by ring display angles. */
 export function drawGearTrains(
   ctx: CanvasRenderingContext2D,
@@ -158,6 +321,162 @@ export function drawBrushCaliper(
   ctx.fill();
 
   ctx.restore();
+}
+
+/**
+ * Draw mechanically coupled brass epicycle arms mounted on carrier rings,
+ * faint engraved epitrochoid locus guides, rotating pivot pinions,
+ * and live contact-engagement arcs when an arm tip aligns near a bridge or node.
+ */
+export function drawEpicycleArms(
+  ctx: CanvasRenderingContext2D,
+  level: LevelDef,
+  geom: BoardGeometry,
+  displayAngles: Record<string, number>,
+  getKinematics: (ringId: string) => RotorKinematics | null,
+  reducedMotion: boolean
+): void {
+  const arms = createEpicycleArmsForLevel(level);
+  if (arms.length === 0) return;
+
+  // Gather world contact targets from fixed radial bridge junctions
+  const targets: EpicycleTargetPoint[] = [];
+  for (const bridge of level.bridges) {
+    const a = detentToRadians(bridge.worldAngle, level.detents);
+    const toLayout = geom.ringById[bridge.toRingId];
+    if (toLayout) {
+      targets.push({
+        id: `${bridge.id}:to`,
+        x: geom.cx + Math.cos(a) * toLayout.radius,
+        y: geom.cy + Math.sin(a) * toLayout.radius,
+      });
+    }
+  }
+
+  for (const arm of arms) {
+    const carrier = geom.ringById[arm.mountRingId];
+    if (!carrier) continue;
+
+    const carrierAngle = displayAngles[arm.mountRingId] ?? 0;
+    const carrierOmega = getKinematics(arm.mountRingId)?.angularVelocity ?? 0;
+    const armLen = Math.max(18, geom.maxRadius * arm.armLengthRatio * 0.62);
+
+    // 1. Subtle engraved epitrochoid locus guide curve
+    const trace = sampleEpicycleTrace(
+      arm,
+      level.detents,
+      geom.cx,
+      geom.cy,
+      carrier.radius,
+      armLen,
+      64
+    );
+    ctx.save();
+    ctx.beginPath();
+    trace.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.closePath();
+    ctx.setLineDash([2, 6]);
+    ctx.strokeStyle =
+      arm.polarity === 'pos'
+        ? 'rgba(230, 196, 120, 0.14)'
+        : 'rgba(40, 216, 240, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 2. Compute exact epicycle pose & mechanical contacts
+    const pose = computeEpicyclePose(
+      arm,
+      level.detents,
+      geom.cx,
+      geom.cy,
+      carrier.radius,
+      armLen,
+      carrierAngle,
+      carrierOmega,
+      targets,
+      Math.max(16, geom.maxRadius * 0.068)
+    );
+
+    const bestContact = pose.contacts[0];
+    const accentGlow = arm.polarity === 'pos' ? THEME.posGlow : THEME.negGlow;
+    const accentCore = arm.polarity === 'pos' ? THEME.posCore : THEME.negCore;
+
+    // 3. Tapered slotted brass epicycle arm
+    ctx.save();
+    ctx.translate(pose.pivotX, pose.pivotY);
+    ctx.rotate(pose.armWorldAngleRad);
+
+    ctx.beginPath();
+    ctx.moveTo(-4, -4.2);
+    ctx.lineTo(armLen, -2.0);
+    ctx.lineTo(armLen, 2.0);
+    ctx.lineTo(-4, 4.2);
+    ctx.closePath();
+    const armGrad = ctx.createLinearGradient(0, -4, 0, 4);
+    armGrad.addColorStop(0, '#f3d796');
+    armGrad.addColorStop(0.55, '#b58d4b');
+    armGrad.addColorStop(1, '#5b4322');
+    ctx.fillStyle = armGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 240, 198, 0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // Decorative machined lightening slot down the arm
+    if (armLen > 24) {
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(armLen * 0.24, -1.1, armLen * 0.50, 2.2, 1.1);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Tiny rotating planetary pinion gear at the pivot mount
+    drawSpurGear(
+      ctx,
+      pose.pivotX,
+      pose.pivotY,
+      Math.max(6.5, carrier.halfWidth * 0.52),
+      8,
+      pose.armWorldAngleRad * 0.8,
+      true
+    );
+
+    // 5. Contact engagement glow arc if tip nears/engages a bridge target
+    if (bestContact && !reducedMotion) {
+      const target = targets.find((t) => t.id === bestContact.targetId);
+      if (target) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pose.tipX, pose.tipY);
+        ctx.lineTo(target.x, target.y);
+        ctx.strokeStyle = bestContact.engaged ? accentCore : accentGlow;
+        ctx.globalAlpha = bestContact.engaged ? 0.85 : bestContact.proximity * 0.55;
+        ctx.lineWidth = bestContact.engaged ? 2.2 : 1.2;
+        ctx.setLineDash(bestContact.engaged ? [] : [3, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6. Glowing jewel contact stylus at the arm tip
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pose.tipX, pose.tipY, bestContact?.engaged ? 4.8 : 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = bestContact?.engaged ? '#ffffff' : accentCore;
+    ctx.shadowColor = accentGlow;
+    ctx.shadowBlur = bestContact?.engaged ? 14 : 7;
+    ctx.fill();
+    ctx.strokeStyle = THEME.brassLight;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.restore();
+  }
 }
 
 /** Draw rotating counter-aligned armillary gimbal ellipses & rays on the Solar Core Hub. */
@@ -271,12 +590,12 @@ export function drawArmillaryHub(
   ctx.fill();
   ctx.shadowBlur = 0;
 
-  // Polarity glyph (+ / −)
+  // Polarity glyph (+ / âˆ’)
   ctx.fillStyle = '#141007';
   ctx.font = `900 ${Math.round(hubRadius * 0.62)}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(isPos ? '+' : '−', cx, cy + 1);
+  ctx.fillText(isPos ? '+' : 'âˆ’', cx, cy + 1);
 
   if (hubComm?.autoPeriod) {
     ctx.fillStyle = THEME.brassLight;
@@ -297,4 +616,160 @@ export function drawArmillaryHub(
   }
 
   ctx.restore();
+}
+
+/**
+ * Draw mechanically coupled brass epicycle arms mounted on carrier rings,
+ * faint engraved epitrochoid locus guides, rotating pivot pinions,
+ * and live contact-engagement arcs when an arm tip aligns near a bridge or node.
+ */
+export function drawEpicycleArms(
+  ctx: CanvasRenderingContext2D,
+  level: LevelDef,
+  geom: BoardGeometry,
+  displayAngles: Record<string, number>,
+  getKinematics: (ringId: string) => RotorKinematics | null,
+  reducedMotion: boolean
+): void {
+  const arms = createEpicycleArmsForLevel(level);
+  if (arms.length === 0) return;
+
+  // Gather world contact targets from fixed radial bridge junctions
+  const targets: EpicycleTargetPoint[] = [];
+  for (const bridge of level.bridges) {
+    const a = detentToRadians(bridge.worldAngle, level.detents);
+    const toLayout = geom.ringById[bridge.toRingId];
+    if (toLayout) {
+      targets.push({
+        id: `${bridge.id}:to`,
+        x: geom.cx + Math.cos(a) * toLayout.radius,
+        y: geom.cy + Math.sin(a) * toLayout.radius,
+      });
+    }
+  }
+
+  for (const arm of arms) {
+    const carrier = geom.ringById[arm.mountRingId];
+    if (!carrier) continue;
+
+    const carrierAngle = displayAngles[arm.mountRingId] ?? 0;
+    const carrierOmega = getKinematics(arm.mountRingId)?.angularVelocity ?? 0;
+    const armLen = Math.max(18, geom.maxRadius * arm.armLengthRatio * 0.62);
+
+    // 1. Subtle engraved epitrochoid locus guide curve
+    const trace = sampleEpicycleTrace(
+      arm,
+      level.detents,
+      geom.cx,
+      geom.cy,
+      carrier.radius,
+      armLen,
+      64
+    );
+    ctx.save();
+    ctx.beginPath();
+    trace.forEach((pt, idx) => {
+      if (idx === 0) ctx.moveTo(pt.x, pt.y);
+      else ctx.lineTo(pt.x, pt.y);
+    });
+    ctx.closePath();
+    ctx.setLineDash([2, 6]);
+    ctx.strokeStyle =
+      arm.polarity === 'pos'
+        ? 'rgba(230, 196, 120, 0.14)'
+        : 'rgba(40, 216, 240, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 2. Compute exact epicycle pose & mechanical contacts
+    const pose = computeEpicyclePose(
+      arm,
+      level.detents,
+      geom.cx,
+      geom.cy,
+      carrier.radius,
+      armLen,
+      carrierAngle,
+      carrierOmega,
+      targets,
+      Math.max(16, geom.maxRadius * 0.068)
+    );
+
+    const bestContact = pose.contacts[0];
+    const accentGlow = arm.polarity === 'pos' ? THEME.posGlow : THEME.negGlow;
+    const accentCore = arm.polarity === 'pos' ? THEME.posCore : THEME.negCore;
+
+    // 3. Tapered slotted brass epicycle arm
+    ctx.save();
+    ctx.translate(pose.pivotX, pose.pivotY);
+    ctx.rotate(pose.armWorldAngleRad);
+
+    ctx.beginPath();
+    ctx.moveTo(-4, -4.2);
+    ctx.lineTo(armLen, -2.0);
+    ctx.lineTo(armLen, 2.0);
+    ctx.lineTo(-4, 4.2);
+    ctx.closePath();
+    const armGrad = ctx.createLinearGradient(0, -4, 0, 4);
+    armGrad.addColorStop(0, '#f3d796');
+    armGrad.addColorStop(0.55, '#b58d4b');
+    armGrad.addColorStop(1, '#5b4322');
+    ctx.fillStyle = armGrad;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 240, 198, 0.45)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+
+    // Decorative machined lightening slot down the arm
+    if (armLen > 24) {
+      ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(armLen * 0.24, -1.1, armLen * 0.50, 2.2, 1.1);
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 4. Tiny rotating planetary pinion gear at the pivot mount
+    drawSpurGear(
+      ctx,
+      pose.pivotX,
+      pose.pivotY,
+      Math.max(6.5, carrier.halfWidth * 0.52),
+      8,
+      pose.armWorldAngleRad * 0.8,
+      true
+    );
+
+    // 5. Contact engagement glow arc if tip nears/engages a bridge target
+    if (bestContact && !reducedMotion) {
+      const target = targets.find((t) => t.id === bestContact.targetId);
+      if (target) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(pose.tipX, pose.tipY);
+        ctx.lineTo(target.x, target.y);
+        ctx.strokeStyle = bestContact.engaged ? accentCore : accentGlow;
+        ctx.globalAlpha = bestContact.engaged ? 0.85 : bestContact.proximity * 0.55;
+        ctx.lineWidth = bestContact.engaged ? 2.2 : 1.2;
+        ctx.setLineDash(bestContact.engaged ? [] : [3, 4]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // 6. Glowing jewel contact stylus at the arm tip
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pose.tipX, pose.tipY, bestContact?.engaged ? 4.8 : 3.6, 0, Math.PI * 2);
+    ctx.fillStyle = bestContact?.engaged ? '#ffffff' : accentCore;
+    ctx.shadowColor = accentGlow;
+    ctx.shadowBlur = bestContact?.engaged ? 14 : 7;
+    ctx.fill();
+    ctx.strokeStyle = THEME.brassLight;
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    ctx.restore();
+  }
 }
