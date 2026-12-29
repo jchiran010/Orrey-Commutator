@@ -218,7 +218,7 @@ function renderLevelGrid(snap: Snapshot): void {
 }
 
 function renderUI(snap: Snapshot): void {
-  const { screen, level, state, circuit, dcFlow, tutorial, save, fusesRemaining, maxFuses, pressureRemainingSec } = snap;
+  const { screen, level, state, circuit, dcFlow, score, tutorial, save, fusesRemaining, maxFuses, pressureRemainingSec } = snap;
 
   // Screen overlay visibility strictly driven by the 6-state FSM
   dom.titleScreen.classList.toggle('hidden', screen !== 'main_menu');
@@ -261,6 +261,8 @@ function renderUI(snap: Snapshot): void {
   }
   dom.pauseLevelName.textContent = `${level.id}. ${level.title} — Clockwork halted`;
 
+  dom.statLevel.textContent = `${level.id} / ${LEVELS.length}`;
+  dom.statScore.textContent = score.total.toLocaleString();
   dom.statMoves.textContent = `${state.moves} / ${level.parMoves}`;
   dom.statCycles.textContent = `${state.cycles} / ${level.parCycles}`;
 
@@ -292,6 +294,8 @@ function renderUI(snap: Snapshot): void {
   const statuses = Object.values(circuit.receptorStatus);
   const alignedCount = statuses.filter((s) => s === 'locked').length;
   dom.statRec.textContent = `${alignedCount} / ${statuses.length}`;
+  const pctAligned = statuses.length > 0 ? Math.round((alignedCount / statuses.length) * 100) : 0;
+  dom.hudProgressFill.style.width = `${pctAligned}%`;
 
   let badgeText = 'ALIGNING';
   if (screen === 'game_over') {
@@ -374,6 +378,7 @@ function renderUI(snap: Snapshot): void {
     const stars = computeStars(level, state);
     dom.winLevelName.textContent = `${level.id}. ${level.title}`;
     dom.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+    dom.winScore.textContent = score.total.toLocaleString();
     dom.winMoves.textContent = `${state.moves} / ${level.parMoves}`;
     dom.winCycles.textContent = `${state.cycles} / ${level.parCycles}`;
     dom.winFaults.textContent = String(state.faults);
@@ -390,4 +395,14 @@ function renderUI(snap: Snapshot): void {
 controller.subscribe(renderUI);
 controller.subscribeRotorReadout((label) => {
   dom.statRotor.textContent = label;
+});
+controller.subscribeCrystalReadout((label, zone) => {
+  dom.statCrystal.textContent = label;
+  dom.statCrystal.className = `stat-val ${
+    label === 'SHATTERED' || zone === 'danger'
+      ? 'crystal-crit'
+      : zone === 'caution'
+      ? 'crystal-warn'
+      : 'crystal-safe'
+  }`;
 });

@@ -514,6 +514,56 @@ kbd {
   pointer-events: none;
 }
 
+.hud-progress-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.05);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.hud-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--amber), var(--ok));
+  box-shadow: 0 0 10px rgba(99, 230, 168, 0.45);
+  transition: width 260ms var(--ease-clockwork);
+}
+
+.stat-compact {
+  min-width: 60px;
+}
+
+.stat-score {
+  min-width: 74px;
+}
+
+.stat-score .stat-val {
+  color: var(--amber-core);
+}
+
+.stat-crystal {
+  min-width: 106px;
+}
+
+.stat-crystal .stat-val.crystal-safe {
+  color: var(--ok);
+}
+
+.stat-crystal .stat-val.crystal-warn {
+  color: var(--amber);
+}
+
+.stat-crystal .stat-val.crystal-crit {
+  color: #ff9ec2;
+}
+
+.modal-stats-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .telemetry {
   display: flex;
   align-items: center;

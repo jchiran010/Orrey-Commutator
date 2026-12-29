@@ -10,6 +10,7 @@ import {
   type CommutatorRuntimeState,
 } from '../core/commutator';
 import { calculateDCFlow, type DCFlowReport } from '../core/current';
+import { calculateScore, type ScoreBreakdown } from '../core/scoring';
 import {
   cloneState,
   computeStars,
@@ -50,6 +51,9 @@ export interface Snapshot {
   state: GameState;
   circuit: CircuitEval;
   dcFlow: DCFlowReport;
+  score: ScoreBreakdown;
+  crystalBalancePct: number;
+  crystalZone: 'safe' | 'caution' | 'danger';
   tutorial: TutorialStatus;
   campaign: CampaignSummary;
   save: SaveData;
@@ -96,6 +100,8 @@ export class GameController {
   private listeners = new Set<Listener>();
   private rotorReadoutListeners = new Set<(label: string) => void>();
   private lastRotorLabel = 'IDLE';
+  private lastCrystalLabel = '100% SAFE';
+  private crystalReadoutListeners = new Set<(label: string, zone: 'safe' | 'caution' | 'danger') => void>();
   private cssWidth = 600;
   private cssHeight = 500;
   private inputEnabled = true;
@@ -156,6 +162,12 @@ export class GameController {
     return () => this.rotorReadoutListeners.delete(fn);
   }
 
+  public subscribeCrystalReadout(fn: (label: string, zone: 'safe' | 'caution' | 'danger') => void): () => void {
+    this.crystalReadoutListeners.add(fn);
+    fn(this.lastCrystalLabel, this.renderer.getBeamState().zone);
+    return () => this.crystalReadoutListeners.delete(fn);
+  }
+
   public setInputEnabled(enabled: boolean): void {
     this.inputEnabled = enabled;
     if (!enabled) {
@@ -203,13 +215,16 @@ export class GameController {
   public getSnapshot(): Snapshot {
     const circuit = evaluateCircuit(this.level, this.state);
     const dcFlow = calculateDCFlow(this.level, this.state, circuit);
+    const crystal = this.renderer.getCrystalState();
+    const beam = this.renderer.getBeamState();
+    const score = calculateScore(this.level, this.state, circuit, dcFlow, crystal, beam);
     const tutorial = evaluateLevel1Tutorial(
       this.level,
       this.state,
       circuit,
       dcFlow,
-      this.renderer.getCrystalState(),
-      this.renderer.getBeamState()
+      crystal,
+      beam
     );
     return {
       screen: this.fsm.getState(),
@@ -217,6 +232,9 @@ export class GameController {
       state: this.state,
       circuit,
       dcFlow,
+      score,
+      crystalBalancePct: crystal ? Math.round(crystal.balance * 100) : 100,
+      crystalZone: beam.zone,
       tutorial,
       campaign: getCampaignSummary(this.save),
       save: this.save,
@@ -747,6 +765,17 @@ export class GameController {
         this.lastRotorLabel = label;
         this.rotorReadoutListeners.forEach((fn) => fn(label));
       }
+    }
+    const crystal = this.renderer.getCrystalState();
+    const beam = this.renderer.getBeamState();
+    const pct = crystal ? Math.round(crystal.balance * 100) : 100;
+    const cLabel =
+      crystal?.status === 'shattered'
+        ? 'SHATTERED'
+        : `${pct}% ${beam.zone.toUpperCase()}`;
+    if (this.lastCrystalLabel !== cLabel) {
+      this.lastCrystalLabel = cLabel;
+      this.crystalReadoutListeners.forEach((fn) => fn(cLabel, beam.zone));
     }
   }
 }

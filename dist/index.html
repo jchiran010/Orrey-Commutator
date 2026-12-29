@@ -11,8 +11,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
     <link rel="manifest" href="./assets/data/manifest.json" />
     <title>Orrery Commutator</title>
-    <script type="module" crossorigin src="./assets/index-BwUSdbeR.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CAIJBDxJ.css">
+    <script type="module" crossorigin src="./assets/index-C8kHLPOf.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BkHIMQLI.css">
   </head>
   <body>
     <noscript>
@@ -166,7 +166,18 @@
 
       <!-- Bottom Telemetry & Control Dock -->
       <footer class="dock" role="contentinfo" aria-label="Game telemetry and controls">
+        <div class="hud-progress-track" aria-hidden="true">
+          <div class="hud-progress-fill" id="hudProgressFill" style="width: 0%"></div>
+        </div>
         <div class="telemetry">
+          <div class="stat stat-compact" title="Current astrolabe level number">
+            <span class="stat-label">Level</span>
+            <output class="stat-val" id="statLevel">1 / 5</output>
+          </div>
+          <div class="stat stat-score" title="Live score (receptors, DC efficiency, crystal balance, par bonus)">
+            <span class="stat-label">Score</span>
+            <output class="stat-val" id="statScore">0</output>
+          </div>
           <div class="stat">
             <span class="stat-label">Moves / Par</span>
             <output class="stat-val" id="statMoves">0 / 3</output>
@@ -178,6 +189,10 @@
           <div class="stat">
             <span class="stat-label">Receptors</span>
             <output class="stat-val" id="statRec">0 / 2</output>
+          </div>
+          <div class="stat stat-crystal" title="Fragile crystal balance percentage and safe beam zone">
+            <span class="stat-label">Crystal</span>
+            <output class="stat-val crystal-safe" id="statCrystal">100% SAFE</output>
           </div>
           <div class="stat" title="Blowing all 3 fuses on short circuits triggers Circuit Breaker (Game Over)">
             <span class="stat-label">Fuses</span>
@@ -217,7 +232,8 @@
         <h3 id="winTitle">Resonance Lock</h3>
         <p class="modal-sub" id="winLevelName"></p>
         <div class="modal-stars" id="winStars" aria-label="Stars earned"></div>
-        <div class="modal-stats">
+        <div class="modal-stats modal-stats-4">
+          <div class="stat"><span class="stat-label">Score</span><span class="stat-val" id="winScore"></span></div>
           <div class="stat"><span class="stat-label">Moves</span><span class="stat-val" id="winMoves"></span></div>
           <div class="stat"><span class="stat-label">Cycles</span><span class="stat-val" id="winCycles"></span></div>
           <div class="stat"><span class="stat-label">Faults</span><span class="stat-val" id="winFaults"></span></div>

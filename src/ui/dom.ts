@@ -25,9 +25,13 @@ export interface GameDOM {
   boardA11yStatus: HTMLElement;
   hintBox: HTMLElement;
   toastBox: HTMLElement;
+  hudProgressFill: HTMLElement;
+  statLevel: HTMLElement;
+  statScore: HTMLElement;
   statMoves: HTMLElement;
   statCycles: HTMLElement;
   statRec: HTMLElement;
+  statCrystal: HTMLElement;
   statFuses: HTMLElement;
   statPressureWrap: HTMLElement;
   statPressure: HTMLElement;
@@ -56,6 +60,7 @@ export interface GameDOM {
   victoryModal: HTMLElement;
   winLevelName: HTMLElement;
   winStars: HTMLElement;
+  winScore: HTMLElement;
   winMoves: HTMLElement;
   winCycles: HTMLElement;
   winFaults: HTMLElement;
@@ -97,9 +102,13 @@ export function queryGameDOM(): GameDOM {
     boardA11yStatus: requireElement<HTMLElement>('boardA11yStatus'),
     hintBox: requireElement<HTMLElement>('hintBox'),
     toastBox: requireElement<HTMLElement>('toastBox'),
+    hudProgressFill: requireElement<HTMLElement>('hudProgressFill'),
+    statLevel: requireElement<HTMLElement>('statLevel'),
+    statScore: requireElement<HTMLElement>('statScore'),
     statMoves: requireElement<HTMLElement>('statMoves'),
     statCycles: requireElement<HTMLElement>('statCycles'),
     statRec: requireElement<HTMLElement>('statRec'),
+    statCrystal: requireElement<HTMLElement>('statCrystal'),
     statFuses: requireElement<HTMLElement>('statFuses'),
     statPressureWrap: requireElement<HTMLElement>('statPressureWrap'),
     statPressure: requireElement<HTMLElement>('statPressure'),
@@ -128,6 +137,7 @@ export function queryGameDOM(): GameDOM {
     victoryModal: requireElement<HTMLElement>('victoryModal'),
     winLevelName: requireElement<HTMLElement>('winLevelName'),
     winStars: requireElement<HTMLElement>('winStars'),
+    winScore: requireElement<HTMLElement>('winScore'),
     winMoves: requireElement<HTMLElement>('winMoves'),
     winCycles: requireElement<HTMLElement>('winCycles'),
     winFaults: requireElement<HTMLElement>('winFaults'),
