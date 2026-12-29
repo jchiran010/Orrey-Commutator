@@ -385,6 +385,7 @@ export class GameController {
       this.renderer.triggerJamPulse();
       this.renderer.shockCrystal(1.8);
       this.audio.playJam();
+      this.audio.playCollision('warn');
       this.showToast(res.event.reason, 'warn', 2.6);
       this.emit();
       return;
@@ -505,6 +506,7 @@ export class GameController {
       this.renderer.shockCrystal(3.1);
       const remaining = Math.max(0, MAX_FUSES - this.state.faults);
       if (remaining === 0) {
+        this.audio.playGameOver();
         this.showToast('Circuit breaker tripped! All 3 fuses blown.', 'warn', 3.4);
         this.fsm.transition('game_over', 'fuses_depleted');
         return;
@@ -524,6 +526,7 @@ export class GameController {
       return;
     } else {
       this.audio.playTick(res.event.lockedCount, res.event.totalReceptors);
+      this.audio.playCurrentPulse(res.event.lockedCount / Math.max(1, res.event.totalReceptors));
       this.renderer.spawnPulseWave(this.level, this.state, false);
       const hubComm = this.level.hubCommutatorId
         ? this.level.commutators.find((c) => c.id === this.level.hubCommutatorId)
@@ -615,6 +618,7 @@ export class GameController {
   public dispose(): void {
     this.gameLoop.stop();
     this.inputManager.dispose();
+    this.audio.dispose();
     window.removeEventListener('resize', this.onResize);
   }
 
@@ -734,6 +738,7 @@ export class GameController {
       if (this.pressureRemainingSec <= 0) {
         this.autoRunning = false;
         this.audio.playShort();
+        this.audio.playGameOver();
         this.renderer.spawnShortSparks(this.level, this.state, 36);
         this.renderer.shockCrystal(3.5);
         this.showToast('Pressure exceeded! Circuit breaker tripped.', 'warn', 3.4);
