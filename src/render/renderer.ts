@@ -1,5 +1,6 @@
 import { evaluateCircuit } from '../core/circuit';
 import { easedFlipProgress, type CommutatorRuntimeState } from '../core/commutator';
+import { calculateDCFlow, type DCFlowReport } from '../core/current';
 import { arcSpanDetents, detentToRadians } from '../core/math';
 import { RotorSystem, type RotorKinematics } from '../core/rotor';
 import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
@@ -218,6 +219,7 @@ export class OrreryRenderer {
     }
 
     const circuit = evaluateCircuit(level, state);
+    const dcFlow = calculateDCFlow(level, state, circuit);
 
     // 1. Animated celestial sky, constellations, drifting nebulae & rotating ecliptic bezel
     this.background.draw(
@@ -235,8 +237,8 @@ export class OrreryRenderer {
     // 2. Meshing animated spur gear trains & coupling struts
     drawGearTrains(ctx, level, state, geom, displayAngles);
 
-    // 3. Radial conductive bridges & static inverter coils
-    this.drawBridges(ctx, level, state, circuit.bridgeEvals, geom, opts.reducedMotion);
+    // 3. Radial conductive bridges & static inverter coils (+ live DC current indicators)
+    this.drawBridges(ctx, level, state, circuit.bridgeEvals, dcFlow, geom, opts.reducedMotion);
 
     // 4. Concentric brass & obsidian rings (outer -> inner)
     for (let i = level.rings.length - 1; i >= 0; i--) {
@@ -287,6 +289,7 @@ export class OrreryRenderer {
     level: LevelDef,
     state: GameState,
     bridgeEvals: ReturnType<typeof evaluateCircuit>['bridgeEvals'],
+    dcFlow: DCFlowReport,
     geom: BoardGeometry,
     reducedMotion: boolean
   ): void {
@@ -330,11 +333,37 @@ export class OrreryRenderer {
       if (be && be.active && (be.signalFrom !== 0 || be.signalTo !== 0)) {
         const xm = (x0 + x1) / 2;
         const ym = (y0 + y1) / 2;
+        const branchAmps = dcFlow.bridgeCurrents[bridge.id] ?? 0;
+        const flowSpeedScale = Math.min(2.6, 0.75 + branchAmps * 0.22);
         if (be.short && !reducedMotion) {
           drawElectricArc(ctx, x0, y0, x1, y1, this.time, bridge.worldAngle);
         } else {
-          this.drawConduitStroke(ctx, x0, y0, xm, ym, be.signalFrom, reducedMotion, geom.maxRadius);
-          this.drawConduitStroke(ctx, xm, ym, x1, y1, be.signalTo, reducedMotion, geom.maxRadius);
+          this.drawConduitStroke(ctx, x0, y0, xm, ym, be.signalFrom, reducedMotion, geom.maxRadius, flowSpeedScale);
+          this.drawConduitStroke(ctx, xm, ym, x1, y1, be.signalTo, reducedMotion, geom.maxRadius, flowSpeedScale);
+        }
+
+        // Tiny crisp DC amp readout pill offset perpendicular to bridge (skip if switch occupies center)
+        if (branchAmps > 0 && !bridge.commutatorId && !bridge.staticInvert) {
+          const perpA = angle + Math.PI / 2;
+          const offDist = Math.max(15, geom.maxRadius * 0.056);
+          const lx = xm + Math.cos(perpA) * offDist;
+          const ly = ym + Math.sin(perpA) * offDist;
+          const label = be.short ? `${Math.round(branchAmps)}A!` : `${branchAmps.toFixed(1)}A`;
+          ctx.save();
+          ctx.font = `700 ${Math.max(9, Math.round(geom.maxRadius * 0.032))}px ui-monospace, Consolas, monospace`;
+          const tw = ctx.measureText(label).width + 8;
+          ctx.fillStyle = be.short ? 'rgba(48, 12, 26, 0.90)' : 'rgba(10, 15, 26, 0.84)';
+          ctx.strokeStyle = be.short ? THEME.shortGlow : be.signalTo === SIGNAL_NEG ? THEME.negGlow : THEME.posGlow;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.roundRect(lx - tw / 2, ly - 7, tw, 14, 7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = be.short ? '#ffc2da' : be.signalTo === SIGNAL_NEG ? THEME.negCore : THEME.posCore;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx, ly + 0.5);
+          ctx.restore();
         }
       }
 
@@ -409,7 +438,8 @@ export class OrreryRenderer {
     y1: number,
     sig: SignalMask,
     reducedMotion: boolean,
-    maxR: number
+    maxR: number,
+    speedScale = 1
   ): void {
     if (sig === 0) return;
     const style = signalColors(sig);
@@ -428,7 +458,7 @@ export class OrreryRenderer {
     ctx.strokeStyle = style.core;
     ctx.lineWidth = Math.max(1.8, maxR * 0.007);
     ctx.setLineDash([6, 8]);
-    ctx.lineDashOffset = reducedMotion ? 0 : -this.time * (sig === SIGNAL_NEG ? -36 : 36);
+    ctx.lineDashOffset = reducedMotion ? 0 : -this.time * (sig === SIGNAL_NEG ? -36 : 36) * speedScale;
     ctx.beginPath();
     ctx.moveTo(x0, y0);
     ctx.lineTo(x1, y1);

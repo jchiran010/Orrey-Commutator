@@ -9,6 +9,7 @@ import {
   triggerCommutatorFlip,
   type CommutatorRuntimeState,
 } from '../core/commutator';
+import { calculateDCFlow, type DCFlowReport } from '../core/current';
 import {
   cloneState,
   computeStars,
@@ -39,6 +40,7 @@ export interface Snapshot {
   level: LevelDef;
   state: GameState;
   circuit: CircuitEval;
+  dcFlow: DCFlowReport;
   save: SaveData;
   selectedRingId: string | null;
   fusesRemaining: number;
@@ -182,11 +184,13 @@ export class GameController {
   }
 
   public getSnapshot(): Snapshot {
+    const circuit = evaluateCircuit(this.level, this.state);
     return {
       screen: this.fsm.getState(),
       level: this.level,
       state: this.state,
-      circuit: evaluateCircuit(this.level, this.state),
+      circuit,
+      dcFlow: calculateDCFlow(this.level, this.state, circuit),
       save: this.save,
       selectedRingId: this.selectedRingId,
       fusesRemaining: Math.max(0, MAX_FUSES - this.state.faults),

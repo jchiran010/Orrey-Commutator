@@ -11,8 +11,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
     <link rel="manifest" href="./assets/data/manifest.json" />
     <title>Orrery Commutator</title>
-    <script type="module" crossorigin src="./assets/index-4sSoJ5Nn.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CBvgzDO8.css">
+    <script type="module" crossorigin src="./assets/index-DD2yivUi.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BnN6aa2D.css">
   </head>
   <body>
     <noscript>
@@ -170,6 +170,10 @@
           <div class="stat" title="Blowing all 3 fuses on short circuits triggers Circuit Breaker (Game Over)">
             <span class="stat-label">Fuses</span>
             <output class="stat-val fuse-pips" id="statFuses" aria-label="3 of 3 fuses intact">●●●</output>
+          </div>
+          <div class="stat stat-dc" title="Direct current draw (Amps) and power dissipation (Watts) across the 12V DC bus">
+            <span class="stat-label">DC Bus (12V)</span>
+            <output class="stat-val" id="statDC">0.0A · 0W</output>
           </div>
           <div class="stat stat-rotor" title="Live rotation direction and speed (RPM) of the selected ring rotor">
             <span class="stat-label">Rotor</span>

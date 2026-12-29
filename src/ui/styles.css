@@ -433,6 +433,19 @@ kbd {
   min-width: 112px;
 }
 
+.stat-dc {
+  min-width: 112px;
+}
+
+.stat-dc .stat-val.dc-short {
+  color: #ff9ec2;
+  text-shadow: 0 0 10px rgba(255, 69, 136, 0.45);
+}
+
+.stat-dc .stat-val.dc-flow {
+  color: var(--cyan-core);
+}
+
 .stat-label {
   font-size: 0.62rem;
   font-weight: 600;

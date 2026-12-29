@@ -191,7 +191,7 @@ function renderLevelGrid(snap: Snapshot): void {
 }
 
 function renderUI(snap: Snapshot): void {
-  const { screen, level, state, circuit, save, fusesRemaining, maxFuses } = snap;
+  const { screen, level, state, circuit, dcFlow, save, fusesRemaining, maxFuses } = snap;
 
   // Screen overlay visibility strictly driven by the 6-state FSM
   dom.titleScreen.classList.toggle('hidden', screen !== 'main_menu');
@@ -225,6 +225,17 @@ function renderUI(snap: Snapshot): void {
   dom.statFuses.textContent = '●'.repeat(fusesRemaining) + '○'.repeat(maxFuses - fusesRemaining);
   dom.statFuses.className = `stat-val fuse-pips${fusesRemaining <= 1 ? ' low' : ''}`;
   dom.statFuses.setAttribute('aria-label', `${fusesRemaining} of ${maxFuses} fuses intact`);
+
+  if (dcFlow.status === 'short') {
+    dom.statDC.textContent = `${dcFlow.totalCurrentA.toFixed(1)}A SURGE`;
+    dom.statDC.className = 'stat-val dc-short';
+  } else if (dcFlow.status === 'flowing' || dcFlow.status === 'overload') {
+    dom.statDC.textContent = `${dcFlow.totalCurrentA.toFixed(1)}A · ${Math.round(dcFlow.totalPowerW)}W`;
+    dom.statDC.className = 'stat-val dc-flow';
+  } else {
+    dom.statDC.textContent = '0.0A · 0W';
+    dom.statDC.className = 'stat-val';
+  }
 
   const statuses = Object.values(circuit.receptorStatus);
   const alignedCount = statuses.filter((s) => s === 'locked').length;
