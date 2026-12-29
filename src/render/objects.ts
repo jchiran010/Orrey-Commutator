@@ -471,6 +471,16 @@ export function drawCrystalPayload(
   ctx.save();
   ctx.translate(x, y);
 
+  // Volumetric prismatic outer crystal aura glow
+  const auraR = size * (reducedMotion ? 1.8 : 2.15 + 0.18 * Math.sin(time * 3.8));
+  const aura = ctx.createRadialGradient(0, 0, size * 0.2, 0, 0, auraR);
+  aura.addColorStop(0, isCrit ? 'rgba(255, 69, 136, 0.34)' : isWobble ? 'rgba(255, 184, 48, 0.28)' : 'rgba(150, 242, 255, 0.28)');
+  aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = aura;
+  ctx.beginPath();
+  ctx.arc(0, 0, auraR, 0, Math.PI * 2);
+  ctx.fill();
+
   // Subtle balance arc indicator beneath cradle
   ctx.beginPath();
   ctx.arc(0, 0, size * 1.38, Math.PI * 0.2, Math.PI * 0.8);

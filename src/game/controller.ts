@@ -291,6 +291,7 @@ export class GameController {
     this.hintVisible = false;
     this.toast = null;
     this.renderer.snapAngles(lvl, this.state);
+    this.renderer.triggerLevelTransition(this.save.reducedMotion);
   }
 
   public nextLevel(): void {
@@ -465,6 +466,7 @@ export class GameController {
         this.save.reducedMotion
       );
       this.audio.playCommutator(res.event.state);
+      this.renderer.spawnSwitchSpark(this.level, commutatorId, res.event.state);
 
       const suffix =
         rating === 'perfect'

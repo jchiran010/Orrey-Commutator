@@ -26,7 +26,8 @@ import { arcSpanDetents, detentToRadians } from '../core/math';
 import { RotorSystem, type RotorKinematics } from '../core/rotor';
 import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
 import { CelestialBackground } from './background';
-import { computeBoardGeometry, type BoardGeometry } from './geometry';
+import { VFXSystem } from './effects';
+import { computeBoardGeometry, getCommutatorPosition, type BoardGeometry } from './geometry';
 import {
   drawArmillaryHub,
   drawBrushCaliper,
@@ -45,27 +46,6 @@ import {
 } from './objects';
 import { THEME } from './theme';
 
-interface Particle {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  life: number;
-  maxLife: number;
-  color: string;
-  size: number;
-}
-
-interface Shockwave {
-  x: number;
-  y: number;
-  r: number;
-  maxR: number;
-  life: number;
-  maxLife: number;
-  color: string;
-}
-
 export interface RenderOptions {
   selectedRingId: string | null;
   hoveredRingId: string | null;
@@ -77,12 +57,11 @@ export interface RenderOptions {
 
 export class OrreryRenderer {
   private background = new CelestialBackground();
+  private vfx = new VFXSystem();
   private rotors = new RotorSystem();
   private crystal: CrystalPayloadState | null = null;
   private beam: TiltingBeamState = createTiltingBeamState(0);
   private switchAngles: Record<string, number> = {};
-  private particles: Particle[] = [];
-  private shockwaves: Shockwave[] = [];
   private jamFlash = 0;
   private lastGeom: BoardGeometry | null = null;
   private activeCollisions: CollisionEvent[] = [];
@@ -171,6 +150,23 @@ export class OrreryRenderer {
     this.jamFlash = 1.0;
   }
 
+  public triggerLevelTransition(reducedMotion = false): void {
+    if (!this.lastGeom) return;
+    this.vfx.triggerLevelTransition(
+      this.lastGeom.cx,
+      this.lastGeom.cy,
+      this.lastGeom.maxRadius,
+      reducedMotion
+    );
+  }
+
+  public spawnSwitchSpark(level: LevelDef, commutatorId: string, on: boolean): void {
+    if (!this.lastGeom) return;
+    const pos = getCommutatorPosition(level, this.lastGeom, commutatorId);
+    if (!pos) return;
+    this.vfx.emitElectricalSparks(pos.x, pos.y, 12, on ? THEME.negCore : THEME.posCore, '#ffffff');
+  }
+
   public spawnShortSparks(level: LevelDef, state: GameState, count = 28): void {
     if (!this.lastGeom) return;
     const geom = this.lastGeom;
@@ -192,68 +188,24 @@ export class OrreryRenderer {
     }
     if (origins.length === 0) origins.push({ x: geom.cx, y: geom.cy });
 
-    for (let i = 0; i < count; i++) {
-      const o = origins[i % origins.length];
-      const angle = Math.random() * Math.PI * 2;
-      const spd = 50 + Math.random() * 140;
-      this.particles.push({
-        x: o.x,
-        y: o.y,
-        vx: Math.cos(angle) * spd,
-        vy: Math.sin(angle) * spd,
-        life: 0.42 + Math.random() * 0.36,
-        maxLife: 0.78,
-        color: i % 2 === 0 ? THEME.shortGlow : THEME.shortCore,
-        size: 1.5 + Math.random() * 2.4,
-      });
+    const perOrigin = Math.max(8, Math.ceil(count / origins.length));
+    for (const o of origins) {
+      this.vfx.emitElectricalSparks(o.x, o.y, perOrigin, THEME.shortGlow, THEME.shortCore);
     }
-    this.shockwaves.push({
-      x: origins[0].x,
-      y: origins[0].y,
-      r: 10,
-      maxR: geom.maxRadius * 0.56,
-      life: 0.5,
-      maxLife: 0.5,
-      color: THEME.shortGlow,
-    });
+    this.vfx.emitShockwave(origins[0].x, origins[0].y, 10, geom.maxRadius * 0.56, 0.5, THEME.shortGlow);
   }
 
   public spawnPulseWave(level: LevelDef, state: GameState, won: boolean): void {
     if (!this.lastGeom) return;
     const geom = this.lastGeom;
-    const ev = evaluateCircuit(level, state);
-    const waveColor = won
-      ? THEME.posCore
-      : ev.hubPolarity === 'pos'
-      ? THEME.posGlow
-      : THEME.negGlow;
-
-    this.shockwaves.push({
-      x: geom.cx,
-      y: geom.cy,
-      r: geom.hubRadius * 0.82,
-      maxR: geom.maxRadius * (won ? 1.18 : 0.94),
-      life: won ? 1.0 : 0.52,
-      maxLife: won ? 1.0 : 0.52,
-      color: waveColor,
-    });
-
     if (won) {
-      for (let i = 0; i < 48; i++) {
-        const a = (i / 48) * Math.PI * 2 + Math.random() * 0.08;
-        const spd = 75 + Math.random() * 195;
-        this.particles.push({
-          x: geom.cx + Math.cos(a) * geom.hubRadius,
-          y: geom.cy + Math.sin(a) * geom.hubRadius,
-          vx: Math.cos(a) * spd,
-          vy: Math.sin(a) * spd,
-          life: 0.9 + Math.random() * 0.75,
-          maxLife: 1.65,
-          color: i % 3 === 0 ? THEME.negCore : THEME.posCore,
-          size: 2 + Math.random() * 3.1,
-        });
-      }
+      this.vfx.emitVictoryAurora(geom.cx, geom.cy, geom.hubRadius, geom.maxRadius);
+      return;
     }
+    const ev = evaluateCircuit(level, state);
+    const waveColor = ev.hubPolarity === 'pos' ? THEME.posGlow : THEME.negGlow;
+    this.vfx.emitShockwave(geom.cx, geom.cy, geom.hubRadius * 0.82, geom.maxRadius * 0.94, 0.52, waveColor);
+    this.vfx.emitElectricalSparks(geom.cx, geom.cy, 10, waveColor, '#ffffff');
   }
 
   public render(
@@ -301,7 +253,8 @@ export class OrreryRenderer {
     const circuit = evaluateCircuit(level, state);
     const dcFlow = calculateDCFlow(level, state, circuit);
 
-    // 1. Animated celestial sky, constellations, drifting nebulae & rotating ecliptic bezel
+    // 1. Animated celestial sky, constellations, drifting nebulae, shooting stars & rotating ecliptic
+    this.vfx.step(safeDt, width, height, opts.reducedMotion);
     this.background.draw(
       ctx,
       width,
@@ -313,6 +266,9 @@ export class OrreryRenderer {
       Boolean(opts.autoRunning),
       this.jamFlash
     );
+    if (!opts.reducedMotion) {
+      this.vfx.drawBackgroundEffects(ctx);
+    }
 
     // 2. Meshing animated spur gear trains & coupling struts
     drawGearTrains(ctx, level, state, geom, displayAngles);
@@ -388,8 +344,8 @@ export class OrreryRenderer {
       this.drawCollisionMarkers(ctx, this.activeCollisions);
     }
 
-    // 11. Shockwaves & particle bursts
-    this.updateAndDrawEffects(ctx, safeDt, opts.reducedMotion);
+    // 11. Premium sparks, diamond shimmers, ambient orbs, shockwaves & level transition fade
+    this.vfx.drawForegroundEffects(ctx, width, height);
 
     // 11. Subtle bottom-right Tilting Balance Beam inclinometer (wide viewports)
     if (width >= 680 && height >= 360) {
@@ -825,53 +781,6 @@ export class OrreryRenderer {
       ctx.globalAlpha = ev.severity === 'contact' ? 0.55 : 0.85;
       ctx.lineWidth = ev.severity === 'contact' ? 1.3 : 2;
       ctx.stroke();
-      ctx.restore();
-    }
-  }
-
-  private updateAndDrawEffects(ctx: CanvasRenderingContext2D, dt: number, reducedMotion: boolean): void {
-    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
-      const sw = this.shockwaves[i];
-      sw.life -= dt;
-      if (sw.life <= 0) {
-        this.shockwaves.splice(i, 1);
-        continue;
-      }
-      const p = 1 - sw.life / sw.maxLife;
-      const r = sw.r + (sw.maxR - sw.r) * p;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(sw.x, sw.y, r, 0, Math.PI * 2);
-      ctx.strokeStyle = sw.color;
-      ctx.globalAlpha = (1 - p) * 0.72;
-      ctx.lineWidth = 3.5 * (1 - p) + 0.8;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    if (reducedMotion) {
-      this.particles.length = 0;
-      return;
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const pt = this.particles[i];
-      pt.life -= dt;
-      if (pt.life <= 0) {
-        this.particles.splice(i, 1);
-        continue;
-      }
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-      pt.vx *= Math.pow(0.25, dt);
-      pt.vy *= Math.pow(0.25, dt);
-
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
-      ctx.fillStyle = pt.color;
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
-      ctx.fill();
       ctx.restore();
     }
   }
