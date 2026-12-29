@@ -254,6 +254,109 @@ kbd {
   line-height: 1.38;
 }
 
+/* Controlled Tutorial Room Checklist (Level 1) */
+.tutorial-card {
+  position: absolute;
+  top: 112px;
+  left: 16px;
+  width: min(286px, 40vw);
+  padding: 11px 13px;
+  background: var(--panel-glass);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-plaque);
+  backdrop-filter: blur(8px);
+  z-index: 12;
+}
+
+.tutorial-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 6px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.tutorial-title {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--brass);
+}
+
+.tutorial-close {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+
+.tutorial-close:hover {
+  color: var(--brass-specular);
+}
+
+.tutorial-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tutorial-step {
+  font-size: var(--fs-xs);
+  line-height: 1.32;
+  color: var(--muted);
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  transition: all var(--dur-fast) var(--ease-clockwork);
+}
+
+.tutorial-step strong {
+  display: block;
+  color: var(--text-soft);
+  margin-bottom: 1px;
+}
+
+.tutorial-step.active {
+  background: rgba(230, 196, 120, 0.10);
+  border-color: var(--border);
+  color: var(--text-soft);
+}
+
+.tutorial-step.active strong {
+  color: var(--brass-specular);
+}
+
+.tutorial-step.done {
+  opacity: 0.78;
+}
+
+.tutorial-step.done strong {
+  color: var(--ok);
+}
+
+.tutorial-standby {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.61rem;
+  letter-spacing: 0.06em;
+  color: var(--cyan-core);
+  text-align: center;
+}
+
 /* Glassmorphic Instrument Legend Plaque (Top-Right) */
 .legend-overlay {
   position: absolute;
@@ -1012,7 +1115,8 @@ kbd {
     padding: 7px 11px;
   }
 
-  .legend-overlay {
+  .legend-overlay,
+  .tutorial-card {
     display: none;
   }
 
@@ -1057,7 +1161,8 @@ kbd {
     display: none;
   }
 
-  .legend-overlay {
+  .legend-overlay,
+  .tutorial-card {
     display: none;
   }
 

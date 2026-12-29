@@ -11,8 +11,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
     <link rel="manifest" href="./assets/data/manifest.json" />
     <title>Orrery Commutator</title>
-    <script type="module" crossorigin src="./assets/index-Cj2ONAAt.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BnN6aa2D.css">
+    <script type="module" crossorigin src="./assets/index-Cdi316aK.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ChudOPuG.css">
   </head>
   <body>
     <noscript>
@@ -62,9 +62,19 @@
 
         <!-- Current Level Title Banner -->
         <section class="level-banner" aria-label="Current level objective">
-          <h2 id="lvlTitle">1. First Meridian</h2>
-          <p id="lvlSub">Align the brass meridians to carry Amber (+) power to both receptors.</p>
+          <h2 id="lvlTitle">1. First Meridian (Tutorial)</h2>
+          <p id="lvlSub">Calm calibration room: align rotors, sustain 12V DC, and balance the crystal before retrograde arms activate.</p>
         </section>
+
+        <!-- Controlled Tutorial Room Checklist (Level 1 only) -->
+        <aside class="tutorial-card hidden" id="tutorialCard" aria-label="Tutorial checklist">
+          <div class="tutorial-header">
+            <span class="tutorial-title">Calibration Sequence</span>
+            <button type="button" class="tutorial-close" id="btnCloseTutorial" title="Dismiss tutorial" aria-label="Dismiss tutorial">×</button>
+          </div>
+          <ol class="tutorial-steps" id="tutorialSteps"></ol>
+          <div class="tutorial-standby">RETROGRADE ARMS: STANDBY · Awakens Lv. 2</div>
+        </aside>
 
         <!-- Visual Polarity & Mechanism Legend -->
         <aside class="legend-overlay" aria-label="Polarity and component legend">

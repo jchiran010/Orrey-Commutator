@@ -18,6 +18,9 @@ export interface GameDOM {
   gameOverModal: HTMLElement;
   lvlTitle: HTMLElement;
   lvlSub: HTMLElement;
+  tutorialCard: HTMLElement;
+  tutorialSteps: HTMLElement;
+  btnCloseTutorial: HTMLButtonElement;
   boardA11yStatus: HTMLElement;
   hintBox: HTMLElement;
   toastBox: HTMLElement;
@@ -83,6 +86,9 @@ export function queryGameDOM(): GameDOM {
     gameOverModal: requireElement<HTMLElement>('gameOverModal'),
     lvlTitle: requireElement<HTMLElement>('lvlTitle'),
     lvlSub: requireElement<HTMLElement>('lvlSub'),
+    tutorialCard: requireElement<HTMLElement>('tutorialCard'),
+    tutorialSteps: requireElement<HTMLElement>('tutorialSteps'),
+    btnCloseTutorial: requireElement<HTMLButtonElement>('btnCloseTutorial'),
     boardA11yStatus: requireElement<HTMLElement>('boardA11yStatus'),
     hintBox: requireElement<HTMLElement>('hintBox'),
     toastBox: requireElement<HTMLElement>('toastBox'),

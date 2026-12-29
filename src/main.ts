@@ -9,6 +9,7 @@ const dom = queryGameDOM();
 const controller = new GameController(dom.canvas);
 
 let helpOpen = false;
+let tutorialDismissed = false;
 
 function syncHelpModal(): void {
   dom.helpModal.classList.toggle('hidden', !helpOpen);
@@ -38,6 +39,10 @@ dom.btnPause.addEventListener('click', () => {
 dom.btnLevels.addEventListener('click', () => controller.openLevelSelect());
 dom.btnMenu.addEventListener('click', () => controller.openMainMenu());
 dom.btnHelp.addEventListener('click', openHelp);
+dom.btnCloseTutorial.addEventListener('click', () => {
+  tutorialDismissed = true;
+  dom.tutorialCard.classList.add('hidden');
+});
 dom.btnMute.addEventListener('click', () => controller.toggleMute());
 dom.btnMotion.addEventListener('click', () => controller.toggleReducedMotion());
 
@@ -191,7 +196,7 @@ function renderLevelGrid(snap: Snapshot): void {
 }
 
 function renderUI(snap: Snapshot): void {
-  const { screen, level, state, circuit, dcFlow, save, fusesRemaining, maxFuses } = snap;
+  const { screen, level, state, circuit, dcFlow, tutorial, save, fusesRemaining, maxFuses } = snap;
 
   // Screen overlay visibility strictly driven by the 6-state FSM
   dom.titleScreen.classList.toggle('hidden', screen !== 'main_menu');
@@ -217,6 +222,21 @@ function renderUI(snap: Snapshot): void {
 
   dom.lvlTitle.textContent = `${level.id}. ${level.title}`;
   dom.lvlSub.textContent = level.subtitle;
+
+  // Level 1 Controlled Tutorial Room checklist card
+  if (tutorial.applicable && screen === 'playing' && !tutorialDismissed) {
+    dom.tutorialSteps.innerHTML = '';
+    for (const step of tutorial.steps) {
+      const li = document.createElement('li');
+      li.className = `tutorial-step${step.done ? ' done' : step.active ? ' active' : ''}`;
+      const mark = step.done ? '✓ ' : step.active ? '▸ ' : '○ ';
+      li.innerHTML = `<strong>${mark}${step.title}</strong><span>${step.instruction}</span>`;
+      dom.tutorialSteps.appendChild(li);
+    }
+    dom.tutorialCard.classList.remove('hidden');
+  } else {
+    dom.tutorialCard.classList.add('hidden');
+  }
   dom.pauseLevelName.textContent = `${level.id}. ${level.title} — Clockwork halted`;
 
   dom.statMoves.textContent = `${state.moves} / ${level.parMoves}`;

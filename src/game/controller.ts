@@ -21,6 +21,7 @@ import {
 } from '../core/simulation';
 import type { CircuitEval, GameState, LevelDef } from '../core/types';
 import { LEVELS, getLevelById } from '../levels';
+import { evaluateLevel1Tutorial, type TutorialStatus } from '../levels/tutorial';
 import {
   getClutchPosition,
   getCommutatorPosition,
@@ -41,6 +42,7 @@ export interface Snapshot {
   state: GameState;
   circuit: CircuitEval;
   dcFlow: DCFlowReport;
+  tutorial: TutorialStatus;
   save: SaveData;
   selectedRingId: string | null;
   fusesRemaining: number;
@@ -185,12 +187,22 @@ export class GameController {
 
   public getSnapshot(): Snapshot {
     const circuit = evaluateCircuit(this.level, this.state);
+    const dcFlow = calculateDCFlow(this.level, this.state, circuit);
+    const tutorial = evaluateLevel1Tutorial(
+      this.level,
+      this.state,
+      circuit,
+      dcFlow,
+      this.renderer.getCrystalState(),
+      this.renderer.getBeamState()
+    );
     return {
       screen: this.fsm.getState(),
       level: this.level,
       state: this.state,
       circuit,
-      dcFlow: calculateDCFlow(this.level, this.state, circuit),
+      dcFlow,
+      tutorial,
       save: this.save,
       selectedRingId: this.selectedRingId,
       fusesRemaining: Math.max(0, MAX_FUSES - this.state.faults),

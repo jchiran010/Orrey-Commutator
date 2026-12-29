@@ -7,9 +7,9 @@ import type { LevelDef } from '../core/types';
  */
 export const level01: LevelDef = {
   id: 1,
-  title: 'First Meridian',
-  subtitle: 'Align the brass meridians to carry Amber (+) power to both receptors.',
-  hint: 'Turn the Inner Ring counter-clockwise twice (2 clicks) to bridge 12 and 6 o’clock, then turn the Outer Ring clockwise once.',
+  title: 'First Meridian (Tutorial)',
+  subtitle: 'Calm calibration room: align rotors, sustain 12V DC, and balance the crystal before retrograde arms activate.',
+  hint: 'Step 1: Turn Inner Ring CCW twice (← ←) to bridge XII & VI. Step 2: Select Outer Ring (2 or ↑) and turn CW once (→). Step 3: Let the crystal settle SAFE. Step 4: Press Space to Pulse.',
   parMoves: 3,
   parCycles: 1,
   detents: 8,
