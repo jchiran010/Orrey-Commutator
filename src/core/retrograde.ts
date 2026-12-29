@@ -279,6 +279,28 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       pattern: 'pulsed',
       hitRadiusRatio: 0.024,
     });
+  } else if (level.id === 3) {
+    arms.push({
+      id: `retro_${level.id}_b`,
+      label: 'Relay Counter Probe',
+      orbitRadiusRatio: 0.935,
+      progradeSpeed: -0.26,
+      retrogradeAmp: 0.44,
+      retrogradeFreq: 1.0,
+      phaseOffsetRad: Math.PI,
+      tipRadiusRatio: 0.020,
+    });
+    obstacles.push({
+      id: `obs_${level.id}_b`,
+      label: 'Oscillating Relay Vane',
+      orbitRadiusRatio: 0.935,
+      arcSpanRad: 0.24,
+      speedRadPerSec: 0.56,
+      direction: 1,
+      phaseOffsetRad: Math.PI / 3,
+      pattern: 'oscillating',
+      hitRadiusRatio: 0.024,
+    });
   } else if (level.id >= 5) {
     obstacles.push({
       id: `obs_${level.id}_b`,

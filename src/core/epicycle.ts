@@ -183,11 +183,11 @@ export function createEpicycleArmsForLevel(level: LevelDef): EpicycleArmDef[] {
       polarity: 'neg',
     });
   }
-  if (level.rings.length >= 4) {
+  if (level.rings.length >= 4 || level.id === 3) {
     arms.push({
       id: `epi_${level.id}_2`,
       label: 'Crown Epicycle',
-      mountRingId: level.rings[2].id,
+      mountRingId: level.rings[Math.min(2, level.rings.length - 1)].id,
       mountLocalDetent: Math.floor(level.detents / 4),
       armLengthRatio: 0.13,
       gearRatio: 3,
