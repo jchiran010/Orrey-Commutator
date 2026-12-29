@@ -108,6 +108,6 @@ describe('Retrograde Planetary Arms, Obstacles & Timing Patterns', () => {
   it('scales retrograde obstacle complexity cleanly from Level 1 to Level 5', () => {
     expect(createRetrogradeSetForLevel(level01).arms).toHaveLength(0);
     expect(createRetrogradeSetForLevel(level03).obstacles[0].pattern).toBe('pulsed');
-    expect(createRetrogradeSetForLevel(level05).obstacles).toHaveLength(2);
+    expect(createRetrogradeSetForLevel(level05).obstacles).toHaveLength(4);
   });
 });

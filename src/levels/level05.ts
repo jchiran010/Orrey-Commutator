@@ -1,32 +1,30 @@
 import type { LevelDef } from '../core/types';
 
 /**
- * Level 5 — The Grand Orrery
- * Synthesis (No New Rules): 4 concentric rings, split-ring arcs, auto-commutating Hub,
- * toggleable −1:1 clutch, fixed ×2 gear ratio, manual inverter, manual gate, and
- * Phase Capacitor choreography across a 3-tick harmonic climax!
+ * Level 5 — Cosmic Championship (Ultimate Synthesis)
+ * Combines ALL previous mechanics:
+ * - 4 concentric spinning rotors (12 detents, 1.2× championship speed scale)
+ * - Clutchable −1:1 gear coupling + fixed ×2 gear drive
+ * - 4 synchronized epicycle arms crowning all 4 rings
+ * - 3 retrograde planetary probes + 4 multi-pattern rotating obstacle vanes
+ * - Auto-commutating Solar Core (1t) + Manual Inverter (⇄) + Crown Gate
+ * - Dual Phase Capacitors (C1+, C2−) across a 3-beat harmonic resonance finale
+ * - 75-second Championship Pressure Timer & ultimate crystal balancing challenge
  *
  * Canonical 3-tick symphony:
- * - Start: r0=1, r1=11, r2=11, r3=10, clutch=OFF, cm_inv=ON (wrong!), cm_gate=OFF.
- * - Turn 1 (Hub = +):
- *     Align r0 -> 0 (1), r1 -> 0 (1) -> Tick 1 charges cap_a (+, hold 2). Hub flips to (−).
- * - Turn 2 (Hub = −):
- *     Turn r1 CCW 3 clicks -> offset 9 (seg_neg [5,6] -> world [2,3] hits B1; seg_pos [2,3] -> [11,0] isolated!).
- *     Tick 2 charges cap_b (−, hold 2). cap_a decays to 1. Hub flips back to (+).
- * - Turn 3 (Hub = +):
- *     Turn r1 CW 3 clicks -> offset 0 (seg_pos back on B1 (+), seg_neg on [5,6] feeding cap_b (−) to B2 at 6!).
- *     Align r2 -> 0 (1 click CW; fixed ×2 moves r3: 10 -> 0 simultaneously!).
- *     Flip cm_inv OFF (1) so B2 passes clean Cyan (−) without inverting!
- *     Flip cm_gate ON (1) to close B3 (r2 -> r3)!
- *     Tick 3: ALL 4 RECEPTORS (2+, 2−) LOCK IN HARMONY!
+ * - Tick 1 (+): r0 -1 (clutched -> r0=0, r1=0) -> Pulse charges C1 (+). Hub flips to (−).
+ * - Tick 2 (−): Unclutch (C), r1 -3 (offset 9) -> Pulse charges C2 (−). Hub flips to (+).
+ * - Tick 3 (+): r1 +3 (offset 0), r2 +1 (r2=0 & fixed ×2 -> r3=0),
+ *               Inverter OFF (F), Crown Gate ON (G) -> Pulse locks ALL 4 RECEPTORS (2+, 2−)!
  */
 export const level05: LevelDef = {
   id: 5,
-  title: 'The Grand Orrery',
-  subtitle: 'Synthesize clutches, split-rings, commutators, and dual capacitors into a 3-beat lock.',
-  hint: 'Tick 1 (+): align r0 & r1 to charge C1 (+). Tick 2 (−): turn r1 CCW 3 clicks to isolate C1 and charge C2 (−). Tick 3 (+): return r1 to 0, align r2 (+1 moves r3 ×2!), turn Inverter OFF, open Gate, and lock all 4 receptors.',
+  title: 'Cosmic Championship',
+  subtitle: 'Ultimate synthesis: 4 spinning rotors, 4 epicycle arms, 3-beat dual capacitors, clutches, retrograde storm & crystal balance under 75s.',
+  hint: 'Beat 1 (+): turn r0 CCW once (moves r1 via clutch) & Pulse to charge C1. Beat 2 (−): unclutch (C), turn r1 CCW 3 clicks & Pulse to charge C2. Beat 3 (+): return r1 to 0, turn r2 CW once (×2 locks r3!), flip Inverter OFF (F), open Gate (G), and Pulse!',
   parMoves: 12,
   parCycles: 3,
+  pressureSeconds: 75,
   detents: 12,
   hubCommutatorId: 'hub_auto_5',
   rings: [
@@ -107,7 +105,7 @@ export const level05: LevelDef = {
   commutators: [
     {
       id: 'hub_auto_5',
-      label: 'Auto Core (1t)',
+      label: 'Championship Core (1t)',
       mode: 'hub',
       visualRadiusIndex: -1,
       initialState: true,

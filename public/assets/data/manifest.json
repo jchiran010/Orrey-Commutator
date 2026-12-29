@@ -17,10 +17,10 @@
     }
   ],
   "levels": [
-    { "id": 1, "title": "First Meridian", "detents": 8, "rings": 2, "parMoves": 3, "parCycles": 1 },
-    { "id": 2, "title": "Split-Ring Reversal", "detents": 8, "rings": 2, "parMoves": 4, "parCycles": 1 },
-    { "id": 3, "title": "Counter-Rotation", "detents": 12, "rings": 3, "parMoves": 5, "parCycles": 1 },
-    { "id": 4, "title": "Harmonic Capacitors", "detents": 12, "rings": 3, "parMoves": 6, "parCycles": 2 },
-    { "id": 5, "title": "The Grand Orrery", "detents": 12, "rings": 4, "parMoves": 12, "parCycles": 3 }
+    { "id": 1, "title": "First Meridian (Tutorial)", "detents": 8, "rings": 2, "parMoves": 3, "parCycles": 1 },
+    { "id": 2, "title": "Split-Ring Finale", "detents": 8, "rings": 2, "parMoves": 4, "parCycles": 1, "pressureSeconds": 45 },
+    { "id": 3, "title": "Celestial Relay Chamber", "detents": 12, "rings": 3, "parMoves": 5, "parCycles": 1 },
+    { "id": 4, "title": "Retrograde Storm Arena", "detents": 12, "rings": 3, "parMoves": 6, "parCycles": 2, "pressureSeconds": 55 },
+    { "id": 5, "title": "Cosmic Championship", "detents": 12, "rings": 4, "parMoves": 12, "parCycles": 3, "pressureSeconds": 75 }
   ]
 }

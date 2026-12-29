@@ -195,5 +195,17 @@ export function createEpicycleArmsForLevel(level: LevelDef): EpicycleArmDef[] {
       polarity: level.id === 4 ? 'neg' : 'pos',
     });
   }
+  if (level.rings.length >= 4 && level.id >= 5) {
+    arms.push({
+      id: `epi_${level.id}_3`,
+      label: 'Championship Outer Arm',
+      mountRingId: level.rings[3].id,
+      mountLocalDetent: Math.floor((level.detents * 3) / 4),
+      armLengthRatio: 0.11,
+      gearRatio: -4,
+      phaseOffsetRad: Math.PI / 2,
+      polarity: 'neg',
+    });
+  }
   return arms;
 }

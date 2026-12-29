@@ -337,17 +337,63 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       }
     );
   } else if (level.id >= 5) {
-    obstacles.push({
-      id: `obs_${level.id}_b`,
-      label: 'Counter Vane',
-      orbitRadiusRatio: 0.935,
-      arcSpanRad: 0.22,
-      speedRadPerSec: 0.48,
-      direction: 1,
-      phaseOffsetRad: Math.PI / 2,
-      pattern: 'pulsed',
-      hitRadiusRatio: 0.024,
-    });
+    arms.push(
+      {
+        id: `retro_${level.id}_b`,
+        label: 'Championship Counter Probe',
+        orbitRadiusRatio: 0.935,
+        progradeSpeed: -0.46,
+        retrogradeAmp: 0.66,
+        retrogradeFreq: 1.55,
+        phaseOffsetRad: Math.PI * 0.66,
+        tipRadiusRatio: 0.021,
+      },
+      {
+        id: `retro_${level.id}_c`,
+        label: 'Championship Harmonic Probe',
+        orbitRadiusRatio: 0.935,
+        progradeSpeed: 0.34,
+        retrogradeAmp: 0.58,
+        retrogradeFreq: 1.85,
+        phaseOffsetRad: Math.PI * 1.33,
+        tipRadiusRatio: 0.019,
+      }
+    );
+    obstacles.push(
+      {
+        id: `obs_${level.id}_b`,
+        label: 'Counter Vane',
+        orbitRadiusRatio: 0.935,
+        arcSpanRad: 0.22,
+        speedRadPerSec: 0.72,
+        direction: 1,
+        phaseOffsetRad: Math.PI / 2,
+        pattern: 'pulsed',
+        hitRadiusRatio: 0.024,
+      },
+      {
+        id: `obs_${level.id}_c`,
+        label: 'Pendulum Crown Vane',
+        orbitRadiusRatio: 0.935,
+        arcSpanRad: 0.25,
+        speedRadPerSec: 0.88,
+        direction: -1,
+        phaseOffsetRad: Math.PI * 1.25,
+        pattern: 'oscillating',
+        hitRadiusRatio: 0.025,
+      },
+      {
+        id: `obs_${level.id}_d`,
+        label: 'Surge Crown Vane',
+        orbitRadiusRatio: 0.935,
+        arcSpanRad: 0.19,
+        speedRadPerSec: 0.96,
+        direction: 1,
+        phaseOffsetRad: Math.PI * 1.75,
+        pattern: 'burst',
+        hitRadiusRatio: 0.023,
+      }
+    );
   }
 
   return { arms, obstacles };

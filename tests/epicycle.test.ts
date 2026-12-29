@@ -78,6 +78,6 @@ describe('Epicycle Arm Positioning, Rotation & Mechanical Interaction', () => {
 
   it('creates progressively layered epicycle arms across levels', () => {
     expect(createEpicycleArmsForLevel(level01)).toHaveLength(1);
-    expect(createEpicycleArmsForLevel(level05)).toHaveLength(3);
+    expect(createEpicycleArmsForLevel(level05)).toHaveLength(4);
   });
 });
