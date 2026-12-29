@@ -83,6 +83,8 @@ dom.btnOverRetry.addEventListener('click', () => controller.resetLevel());
 
 // Unified keyboard dispatch across all 6 screens (starting, navigation, beam adjustment, commutator flipping)
 window.addEventListener('keydown', (e) => {
+  // Never hijack OS or browser shortcuts (Ctrl+R, Cmd+L, Alt+Arrow, etc.)
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   const action = mapKeyToAction(controller.getScreenState(), e.key, e.shiftKey, helpOpen);
   if (!action) return;

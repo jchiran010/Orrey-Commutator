@@ -109,6 +109,7 @@ export class GameController {
 
   private inputManager!: CanvasInputManager;
   private gameLoop: GameLoop;
+  private resizeObserver: ResizeObserver | null = null;
   private listeners = new Set<Listener>();
   private rotorReadoutListeners = new Set<(label: string) => void>();
   private lastRotorLabel = 'IDLE';
@@ -116,6 +117,7 @@ export class GameController {
   private crystalReadoutListeners = new Set<(label: string, zone: 'safe' | 'caution' | 'danger') => void>();
   private cssWidth = 600;
   private cssHeight = 500;
+  private lastDpr = 1;
   private inputEnabled = true;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -645,8 +647,14 @@ export class GameController {
     const h = Math.max(280, Math.floor(rect?.height ?? window.innerHeight - 160));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
+    // Skip redundant backing-store reallocation when size & DPR are unchanged
+    if (w === this.cssWidth && h === this.cssHeight && dpr === this.lastDpr && this.canvas.width > 0) {
+      return;
+    }
+
     this.cssWidth = w;
     this.cssHeight = h;
+    this.lastDpr = dpr;
     this.canvas.width = Math.floor(w * dpr);
     this.canvas.height = Math.floor(h * dpr);
     this.canvas.style.width = `${w}px`;
@@ -658,6 +666,8 @@ export class GameController {
     this.gameLoop.stop();
     this.inputManager.dispose();
     this.audio.dispose();
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener('resize', this.onResize);
   }
 
@@ -720,6 +730,10 @@ export class GameController {
 
   private bindEvents(): void {
     window.addEventListener('resize', this.onResize);
+    if (typeof ResizeObserver !== 'undefined' && this.canvas.parentElement) {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(this.canvas.parentElement);
+    }
     this.inputManager = new CanvasInputManager(this.canvas, {
       isEnabled: () => this.inputEnabled,
       getDetents: () => this.level.detents,

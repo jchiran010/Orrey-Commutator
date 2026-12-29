@@ -15,6 +15,7 @@ import {
   type SignalMask,
 } from '../core/types';
 import { getClutchPosition, getCommutatorPosition, type BoardGeometry } from './geometry';
+import { traceRoundRect } from './compat';
 import { THEME } from './theme';
 
 export function signalColors(sig: SignalMask): { core: string; glow: string } {
@@ -596,7 +597,7 @@ export function drawTiltingBeam(
   ctx.strokeStyle = 'rgba(214, 180, 108, 0.28)';
   ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.roundRect(x - halfLength - 18, y - 24, (halfLength + 18) * 2, 48, 10);
+  traceRoundRect(ctx, x - halfLength - 18, y - 24, (halfLength + 18) * 2, 48, 10);
   ctx.fill();
   ctx.stroke();
 

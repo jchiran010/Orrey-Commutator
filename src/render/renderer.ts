@@ -24,8 +24,10 @@ import { computeEpicyclePose, createEpicycleArmsForLevel } from '../core/epicycl
 import { calculateDCFlow, type DCFlowReport } from '../core/current';
 import { arcSpanDetents, detentToRadians } from '../core/math';
 import { RotorSystem, type RotorKinematics } from '../core/rotor';
-import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
+import { stateHash } from '../core/simulation';
+import { SIGNAL_NEG, SIGNAL_SHORT, type CircuitEval, type GameState, type LevelDef, type SignalMask } from '../core/types';
 import { CelestialBackground } from './background';
+import { traceRoundRect } from './compat';
 import { VFXSystem } from './effects';
 import { computeBoardGeometry, getCommutatorPosition, type BoardGeometry } from './geometry';
 import {
@@ -65,6 +67,9 @@ export class OrreryRenderer {
   private jamFlash = 0;
   private lastGeom: BoardGeometry | null = null;
   private activeCollisions: CollisionEvent[] = [];
+  private cachedEvalKey = '';
+  private cachedCircuit: CircuitEval | null = null;
+  private cachedDCFlow: DCFlowReport | null = null;
   private time = 0;
 
   public getGeometry(): BoardGeometry | null {
@@ -250,8 +255,15 @@ export class OrreryRenderer {
       }
     }
 
-    const circuit = evaluateCircuit(level, state);
-    const dcFlow = calculateDCFlow(level, state, circuit);
+    // Cache discrete circuit BFS & DC Ohm's Law reports across frames until state actually changes
+    const evalKey = `${level.id}:${stateHash(level, state)}`;
+    if (this.cachedEvalKey !== evalKey || !this.cachedCircuit || !this.cachedDCFlow) {
+      this.cachedEvalKey = evalKey;
+      this.cachedCircuit = evaluateCircuit(level, state);
+      this.cachedDCFlow = calculateDCFlow(level, state, this.cachedCircuit);
+    }
+    const circuit = this.cachedCircuit;
+    const dcFlow = this.cachedDCFlow;
 
     // 1. Animated celestial sky, constellations, drifting nebulae, shooting stars & rotating ecliptic
     this.vfx.step(safeDt, width, height, opts.reducedMotion);
@@ -426,7 +438,7 @@ export class OrreryRenderer {
           ctx.strokeStyle = be.short ? THEME.shortGlow : be.signalTo === SIGNAL_NEG ? THEME.negGlow : THEME.posGlow;
           ctx.lineWidth = 1;
           ctx.beginPath();
-          ctx.roundRect(lx - tw / 2, ly - 7, tw, 14, 7);
+          traceRoundRect(ctx, lx - tw / 2, ly - 7, tw, 14, 7);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = be.short ? '#ffc2da' : be.signalTo === SIGNAL_NEG ? THEME.negCore : THEME.posCore;

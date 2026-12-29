@@ -13,6 +13,7 @@ import {
 } from '../core/retrograde';
 import type { RotorKinematics } from '../core/rotor';
 import { SIGNAL_SHORT, type CircuitEval, type GameState, type LevelDef } from '../core/types';
+import { traceRoundRect } from './compat';
 import { getClutchPosition, type BoardGeometry } from './geometry';
 import { THEME } from './theme';
 
@@ -400,7 +401,7 @@ export function drawEpicycleArms(
     if (armLen > 24) {
       ctx.fillStyle = 'rgba(10, 14, 24, 0.72)';
       ctx.beginPath();
-      ctx.roundRect(armLen * 0.24, -1.1, armLen * 0.50, 2.2, 1.1);
+      traceRoundRect(ctx, armLen * 0.24, -1.1, armLen * 0.50, 2.2, 1.1);
       ctx.fill();
     }
     ctx.restore();

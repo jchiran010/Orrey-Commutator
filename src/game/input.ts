@@ -171,6 +171,7 @@ export class CanvasInputManager {
   private dragRingId: string | null = null;
   private dragStartAngle = 0;
   private dragAccum = 0;
+  private lastWheelTs = 0;
 
   constructor(canvas: HTMLCanvasElement, callbacks: CanvasPointerCallbacks) {
     this.canvas = canvas;
@@ -284,11 +285,15 @@ export class CanvasInputManager {
 
   private onWheel = (e: WheelEvent): void => {
     if (!this.cb.isEnabled()) return;
+    if (Math.abs(e.deltaY) < 4) return;
     const pt = this.getPoint(e);
     const hoveredRing = this.cb.hitTestRing(pt.x, pt.y);
     if (!hoveredRing) return;
 
     e.preventDefault();
+    const now = performance.now();
+    if (now - this.lastWheelTs < 60) return; // Smooth trackpad notch throttle
+    this.lastWheelTs = now;
     this.cb.onUnlockAudio();
     this.cb.onRingSelect(hoveredRing);
     const delta: -1 | 1 = e.deltaY > 0 ? 1 : -1;
