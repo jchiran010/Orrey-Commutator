@@ -27,7 +27,13 @@ import { RotorSystem, type RotorKinematics } from '../core/rotor';
 import { SIGNAL_NEG, SIGNAL_SHORT, type GameState, type LevelDef, type SignalMask } from '../core/types';
 import { CelestialBackground } from './background';
 import { computeBoardGeometry, type BoardGeometry } from './geometry';
-import { drawArmillaryHub, drawBrushCaliper, drawEpicycleArms, drawGearTrains } from './mechanical';
+import {
+  drawArmillaryHub,
+  drawBrushCaliper,
+  drawEpicycleArms,
+  drawGearTrains,
+  drawRetrogradeSystem,
+} from './mechanical';
 import {
   drawClutchWidgets,
   drawCommutatorWidgets,
@@ -335,6 +341,9 @@ export class OrreryRenderer {
       (id) => this.rotors.getKinematics(id),
       opts.reducedMotion
     );
+
+    // 5c. Retrograde planetary arms & rotating timing-pattern obstacle vanes (L2+)
+    drawRetrogradeSystem(ctx, level, geom, this.time, opts.reducedMotion);
 
     // 6. Animated game objects (Receptors, Leyden Capacitors, Relay Pins)
     for (let i = 0; i < level.rings.length; i++) {

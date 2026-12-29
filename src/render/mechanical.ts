@@ -5,6 +5,12 @@ import {
   type EpicycleTargetPoint,
 } from '../core/epicycle';
 import { detentToRadians } from '../core/math';
+import {
+  createRetrogradeSetForLevel,
+  detectRetrogradeCollisions,
+  evaluateRetrogradeArm,
+  evaluateRotatingObstacle,
+} from '../core/retrograde';
 import type { RotorKinematics } from '../core/rotor';
 import { SIGNAL_SHORT, type CircuitEval, type GameState, type LevelDef } from '../core/types';
 import { getClutchPosition, type BoardGeometry } from './geometry';
@@ -436,5 +442,97 @@ export function drawEpicycleArms(
     ctx.lineWidth = 1.1;
     ctx.stroke();
     ctx.restore();
+  }
+}
+
+/**
+ * Draw retrograde planetary arms (amber prograde / cyan retrograde phase glow),
+ * rotating timing-pattern obstacle vanes along the outer bezel orbit,
+ * and live contact-overlap sparks on arm ↔ obstacle collisions.
+ */
+export function drawRetrogradeSystem(
+  ctx: CanvasRenderingContext2D,
+  level: LevelDef,
+  geom: BoardGeometry,
+  time: number,
+  reducedMotion: boolean
+): void {
+  const { arms: armDefs, obstacles: obsDefs } = createRetrogradeSetForLevel(level);
+  if (armDefs.length === 0 && obsDefs.length === 0) return;
+
+  const t = reducedMotion ? 0 : time;
+  const armPoses = armDefs.map((d) =>
+    evaluateRetrogradeArm(d, t, geom.cx, geom.cy, geom.maxRadius)
+  );
+  const obsPoses = obsDefs.map((d) =>
+    evaluateRotatingObstacle(d, t, geom.cx, geom.cy, geom.maxRadius)
+  );
+  const collisions = detectRetrogradeCollisions(armPoses, obsPoses);
+
+  // Rotating obstacle arc vanes along outer bezel
+  for (const obs of obsPoses) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(geom.cx, geom.cy, obs.orbitRadius, obs.arcStartRad, obs.arcEndRad);
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = obs.active
+      ? obs.pattern === 'burst'
+        ? '#ff4588'
+        : 'rgba(214, 150, 74, 0.72)'
+      : 'rgba(120, 128, 146, 0.36)';
+    ctx.lineWidth = obs.active ? 7 : 5;
+    if (obs.active && obs.pattern === 'burst') {
+      ctx.shadowColor = '#ff4588';
+      ctx.shadowBlur = 10;
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Obstacle vane tip indicator pin
+    ctx.beginPath();
+    ctx.arc(obs.x, obs.y, 3.2, 0, Math.PI * 2);
+    ctx.fillStyle = obs.active ? '#ffd6a8' : '#7b8294';
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Retrograde planetary probe arm(s)
+  for (const arm of armPoses) {
+    const isRetro = arm.phase === 'retrograde';
+    const isStat = arm.phase === 'stationary';
+    const color = isRetro ? THEME.negCore : isStat ? '#ffffff' : THEME.posCore;
+    const glow = isRetro ? THEME.negGlow : THEME.posGlow;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(arm.tipX, arm.tipY, arm.tipR + 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(12, 16, 26, 0.8)';
+    ctx.fill();
+    ctx.strokeStyle = color;
+    ctx.shadowColor = glow;
+    ctx.shadowBlur = isRetro ? 12 : 7;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Inner phase dot
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(arm.tipX, arm.tipY, 2.4, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Collision flare ring when retrograde arm intersects rotating obstacle
+  if (!reducedMotion) {
+    for (const hit of collisions) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(hit.contactX, hit.contactY, 10 + 4 * Math.sin(time * 18), 0, Math.PI * 2);
+      ctx.strokeStyle = THEME.shortGlow;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
   }
 }
