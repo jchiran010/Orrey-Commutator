@@ -521,6 +521,7 @@ export class GameController {
       hoveredRingId: this.hoveredRingId,
       hoveredControlId: this.hoveredControlId,
       reducedMotion: this.save.reducedMotion,
+      autoRunning: this.autoRunning,
     });
 
     this.rafId = requestAnimationFrame(this.loop);
