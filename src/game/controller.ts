@@ -10,6 +10,14 @@ import {
   type CommutatorRuntimeState,
 } from '../core/commutator';
 import { calculateDCFlow, type DCFlowReport } from '../core/current';
+import {
+  calculateRewards,
+  evaluateLoseCondition,
+  getFailureDetails,
+  type FailureDetails,
+  type LoseReason,
+  type RunRewards,
+} from '../core/outcomes';
 import { calculateScore, type ScoreBreakdown } from '../core/scoring';
 import {
   cloneState,
@@ -52,6 +60,8 @@ export interface Snapshot {
   circuit: CircuitEval;
   dcFlow: DCFlowReport;
   score: ScoreBreakdown;
+  rewards: RunRewards | null;
+  failure: FailureDetails | null;
   crystalBalancePct: number;
   crystalZone: 'safe' | 'caution' | 'danger';
   tutorial: TutorialStatus;
@@ -90,6 +100,8 @@ export class GameController {
   private autoTimer = 0;
   private pressureRemainingSec: number | null = null;
   private lastPressureSecShown: number | null = null;
+  private lastRewards: RunRewards | null = null;
+  private lastFailure: FailureDetails | null = null;
   private hintVisible = false;
   private toast: string | null = null;
   private toastKind: 'info' | 'warn' | 'ok' = 'info';
@@ -233,6 +245,8 @@ export class GameController {
       circuit,
       dcFlow,
       score,
+      rewards: this.lastRewards,
+      failure: this.lastFailure,
       crystalBalancePct: crystal ? Math.round(crystal.balance * 100) : 100,
       crystalZone: beam.zone,
       tutorial,
@@ -288,6 +302,8 @@ export class GameController {
     this.autoTimer = 0;
     this.pressureRemainingSec = lvl.pressureSeconds ?? null;
     this.lastPressureSecShown = this.pressureRemainingSec !== null ? Math.ceil(this.pressureRemainingSec) : null;
+    this.lastRewards = null;
+    this.lastFailure = null;
     this.hintVisible = false;
     this.toast = null;
     this.renderer.snapAngles(lvl, this.state);
@@ -508,9 +524,7 @@ export class GameController {
       this.renderer.shockCrystal(3.1);
       const remaining = Math.max(0, MAX_FUSES - this.state.faults);
       if (remaining === 0) {
-        this.audio.playGameOver();
-        this.showToast('Circuit breaker tripped! All 3 fuses blown.', 'warn', 3.4);
-        this.fsm.transition('game_over', 'fuses_depleted');
+        this.triggerGameOver('fuses_depleted');
         return;
       }
       this.showToast(
@@ -523,8 +537,26 @@ export class GameController {
       this.audio.playVictory();
       this.renderer.spawnPulseWave(this.level, this.state, true);
       this.recordVictory();
-      this.showToast('Resonance Lock achieved!', 'ok', 3.0);
-      this.fsm.transition('victory', 'resonance_lock');
+      const stars = computeStars(this.level, this.state);
+      const summary = getCampaignSummary(this.save);
+      this.lastRewards = calculateRewards(
+        this.level,
+        this.state,
+        stars,
+        this.renderer.getCrystalState(),
+        summary.totalStars,
+        LEVELS.length
+      );
+      this.save.totalShards = (this.save.totalShards || 0) + this.lastRewards.shardsEarned;
+      persistSaveData(this.save);
+      this.showToast(
+        this.lastRewards.isCampaignVictory
+          ? 'COSMIC CHAMPIONSHIP CLEARED!'
+          : `Resonance Lock! +${this.lastRewards.shardsEarned} Shards`,
+        'ok',
+        3.4
+      );
+      this.fsm.transition('victory', this.lastRewards.isCampaignVictory ? 'campaign_victory' : 'resonance_lock');
       return;
     } else {
       this.audio.playTick(res.event.lockedCount, res.event.totalReceptors);
@@ -622,6 +654,17 @@ export class GameController {
     this.inputManager.dispose();
     this.audio.dispose();
     window.removeEventListener('resize', this.onResize);
+  }
+
+  private triggerGameOver(reason: LoseReason): void {
+    this.autoRunning = false;
+    this.lastFailure = getFailureDetails(reason);
+    this.audio.playShort();
+    this.audio.playGameOver();
+    this.renderer.spawnShortSparks(this.level, this.state, 36);
+    if (reason !== 'crystal_shattered') this.renderer.shockCrystal(2.2);
+    this.showToast(this.lastFailure.title, 'warn', 3.4);
+    this.fsm.transition('game_over', reason);
   }
 
   private recordVictory(): void {
@@ -729,25 +772,23 @@ export class GameController {
       }
     }
 
-    // High-pressure finale countdown timer (runs only while actively playing)
-    if (
-      this.fsm.getState() === 'playing' &&
-      !this.state.won &&
-      this.pressureRemainingSec !== null
-    ) {
-      this.pressureRemainingSec = Math.max(0, this.pressureRemainingSec - dt);
-      const shown = Math.ceil(this.pressureRemainingSec);
-      if (this.pressureRemainingSec <= 0) {
-        this.autoRunning = false;
-        this.audio.playShort();
-        this.audio.playGameOver();
-        this.renderer.spawnShortSparks(this.level, this.state, 36);
-        this.renderer.shockCrystal(3.5);
-        this.showToast('Pressure exceeded! Circuit breaker tripped.', 'warn', 3.4);
-        this.fsm.transition('game_over', 'pressure_timeout');
-      } else if (shown !== this.lastPressureSecShown) {
-        this.lastPressureSecShown = shown;
-        this.emit();
+    // High-pressure finale countdown & lose-condition checks while actively playing
+    if (this.fsm.getState() === 'playing' && !this.state.won) {
+      if (this.pressureRemainingSec !== null) {
+        this.pressureRemainingSec = Math.max(0, this.pressureRemainingSec - dt);
+        const shown = Math.ceil(this.pressureRemainingSec);
+        if (shown !== this.lastPressureSecShown && this.pressureRemainingSec > 0) {
+          this.lastPressureSecShown = shown;
+          this.emit();
+        }
+      }
+      const loseReason = evaluateLoseCondition(
+        Math.max(0, MAX_FUSES - this.state.faults),
+        this.pressureRemainingSec,
+        this.renderer.getCrystalState()
+      );
+      if (loseReason) {
+        this.triggerGameOver(loseReason);
       }
     }
   }

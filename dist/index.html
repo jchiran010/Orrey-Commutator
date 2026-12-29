@@ -11,8 +11,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
     <link rel="manifest" href="./assets/data/manifest.json" />
     <title>Orrery Commutator</title>
-    <script type="module" crossorigin src="./assets/index-BlEMBaIu.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BkHIMQLI.css">
+    <script type="module" crossorigin src="./assets/index-CYIM6QBe.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ClLyrRk0.css">
   </head>
   <body>
     <noscript>
@@ -238,10 +238,31 @@
           <div class="stat"><span class="stat-label">Cycles</span><span class="stat-val" id="winCycles"></span></div>
           <div class="stat"><span class="stat-label">Faults</span><span class="stat-val" id="winFaults"></span></div>
         </div>
+        <div class="reward-strip" id="winRewards" aria-label="Rewards and commendations"></div>
         <div class="modal-actions">
           <button type="button" class="btn" id="btnReplay">Replay</button>
           <button type="button" class="btn" id="btnVictoryLevels">Levels</button>
           <button type="button" class="btn btn-primary" id="btnNextLevel">Next Level</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Victory / Cosmic Championship Screen (Level 5 Complete) -->
+    <div class="modal-backdrop hidden" id="finalVictoryModal" role="dialog" aria-modal="true" aria-labelledby="finalWinTitle">
+      <div class="modal-card final-victory-card">
+        <img class="title-emblem" src="./assets/images/logo-orrery.svg" alt="" width="66" height="66" />
+        <h3 id="finalWinTitle">Grand Resonance Achieved</h3>
+        <p class="modal-sub" id="finalWinSub">All five celestial astrolabes synchronized in harmony.</p>
+        <div class="modal-stars" id="finalWinStars" aria-label="Campaign stars earned"></div>
+        <div class="modal-stats modal-stats-3">
+          <div class="stat"><span class="stat-label">Astrolabes</span><span class="stat-val" id="finalWinLevels">5 / 5</span></div>
+          <div class="stat"><span class="stat-label">Stars</span><span class="stat-val" id="finalWinTotalStars">15 / 15</span></div>
+          <div class="stat"><span class="stat-label">Shards</span><span class="stat-val" id="finalWinShards">0</span></div>
+        </div>
+        <div class="reward-strip" id="finalWinRewards" aria-label="Championship commendations"></div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnFinalLevels">Level Select</button>
+          <button type="button" class="btn btn-primary" id="btnFinalPlayAgain">Play Again</button>
         </div>
       </div>
     </div>
@@ -261,15 +282,16 @@
       </div>
     </div>
 
-    <!-- Game Over / Circuit Breaker Modal -->
+    <!-- Game Over / Failure Modal -->
     <div class="modal-backdrop hidden" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
       <div class="modal-card gameover-card">
-        <h3 id="gameOverTitle">Circuit Breaker</h3>
+        <h3 id="gameOverTitle">Circuit Breaker Tripped</h3>
         <p class="modal-sub" id="gameOverLevelName">All 3 fuses blown by short-circuit clashes.</p>
+        <p class="failure-tip" id="gameOverTip"></p>
         <div class="modal-stats">
           <div class="stat"><span class="stat-label">Moves</span><span class="stat-val" id="overMoves"></span></div>
           <div class="stat"><span class="stat-label">Cycles</span><span class="stat-val" id="overCycles"></span></div>
-          <div class="stat"><span class="stat-label">Fuses</span><span class="stat-val fuse-blown">0 / 3</span></div>
+          <div class="stat"><span class="stat-label">Fuses</span><span class="stat-val fuse-blown" id="overFuses">0 / 3</span></div>
         </div>
         <div class="modal-actions">
           <button type="button" class="btn" id="btnOverMenu">Main Menu</button>

@@ -7,6 +7,7 @@ export interface LevelProgress {
 export interface SaveData {
   version: 1;
   unlockedUpTo: number;
+  totalShards: number;
   muted: boolean;
   reducedMotion: boolean;
   levels: Record<number, LevelProgress>;
@@ -21,6 +22,7 @@ function defaultSave(): SaveData {
   return {
     version: 1,
     unlockedUpTo: 1,
+    totalShards: 0,
     muted: false,
     reducedMotion: Boolean(prefersReduced),
     levels: {},
@@ -36,6 +38,7 @@ export function loadSaveData(): SaveData {
     return {
       version: 1,
       unlockedUpTo: Math.max(1, Number(parsed.unlockedUpTo) || 1),
+      totalShards: Math.max(0, Number(parsed.totalShards) || 0),
       muted: Boolean(parsed.muted),
       reducedMotion: Boolean(parsed.reducedMotion),
       levels: parsed.levels && typeof parsed.levels === 'object' ? parsed.levels : {},

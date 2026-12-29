@@ -75,6 +75,8 @@ dom.btnRotCW.addEventListener('click', () => controller.rotateSelected(1));
 dom.btnReplay.addEventListener('click', () => controller.resetLevel());
 dom.btnVictoryLevels.addEventListener('click', () => controller.openLevelSelect());
 dom.btnNextLevel.addEventListener('click', () => controller.nextLevel());
+dom.btnFinalLevels.addEventListener('click', () => controller.openLevelSelect());
+dom.btnFinalPlayAgain.addEventListener('click', () => controller.nextLevel());
 dom.btnOverMenu.addEventListener('click', () => controller.openMainMenu());
 dom.btnOverLevels.addEventListener('click', () => controller.openLevelSelect());
 dom.btnOverRetry.addEventListener('click', () => controller.resetLevel());
@@ -217,14 +219,33 @@ function renderLevelGrid(snap: Snapshot): void {
   }
 }
 
+function renderRewardStrip(container: HTMLElement, snap: Snapshot): void {
+  container.innerHTML = '';
+  const { rewards } = snap;
+  if (!rewards) return;
+  const shardChip = document.createElement('span');
+  shardChip.className = 'reward-chip shards';
+  shardChip.textContent = `◆ +${rewards.shardsEarned} Shards`;
+  container.appendChild(shardChip);
+
+  for (const badge of rewards.badges) {
+    const chip = document.createElement('span');
+    chip.className = 'reward-chip';
+    chip.textContent = `${badge.icon} ${badge.label}`;
+    container.appendChild(chip);
+  }
+}
+
 function renderUI(snap: Snapshot): void {
-  const { screen, level, state, circuit, dcFlow, score, tutorial, save, fusesRemaining, maxFuses, pressureRemainingSec } = snap;
+  const { screen, level, state, circuit, dcFlow, score, rewards, failure, campaign, tutorial, save, fusesRemaining, maxFuses, pressureRemainingSec } = snap;
 
   // Screen overlay visibility strictly driven by the 6-state FSM
+  const showFinalVictory = screen === 'victory' && Boolean(rewards?.isCampaignVictory);
   dom.titleScreen.classList.toggle('hidden', screen !== 'main_menu');
   dom.levelSelectScreen.classList.toggle('hidden', screen !== 'level_select');
   dom.pauseModal.classList.toggle('hidden', screen !== 'paused');
-  dom.victoryModal.classList.toggle('hidden', screen !== 'victory');
+  dom.victoryModal.classList.toggle('hidden', screen !== 'victory' || showFinalVictory);
+  dom.finalVictoryModal.classList.toggle('hidden', !showFinalVictory);
   dom.gameOverModal.classList.toggle('hidden', screen !== 'game_over');
   dom.btnPause.disabled = screen !== 'playing' && screen !== 'paused';
   dom.btnPause.textContent = screen === 'paused' ? 'Resume' : 'Pause';
@@ -376,19 +397,31 @@ function renderUI(snap: Snapshot): void {
 
   if (screen === 'victory') {
     const stars = computeStars(level, state);
-    dom.winLevelName.textContent = `${level.id}. ${level.title}`;
-    dom.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
-    dom.winScore.textContent = score.total.toLocaleString();
-    dom.winMoves.textContent = `${state.moves} / ${level.parMoves}`;
-    dom.winCycles.textContent = `${state.cycles} / ${level.parCycles}`;
-    dom.winFaults.textContent = String(state.faults);
-    dom.btnNextLevel.textContent = level.id < LEVELS.length ? 'Next Level' : 'Play Again';
+    if (showFinalVictory) {
+      dom.finalWinStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      dom.finalWinLevels.textContent = `${campaign.completedCount} / ${campaign.totalLevels}`;
+      dom.finalWinTotalStars.textContent = `${campaign.totalStars} / ${campaign.maxStars}`;
+      dom.finalWinShards.textContent = (save.totalShards || 0).toLocaleString();
+      renderRewardStrip(dom.finalWinRewards, snap);
+    } else {
+      dom.winLevelName.textContent = `${level.id}. ${level.title}`;
+      dom.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
+      dom.winScore.textContent = score.total.toLocaleString();
+      dom.winMoves.textContent = `${state.moves} / ${level.parMoves}`;
+      dom.winCycles.textContent = `${state.cycles} / ${level.parCycles}`;
+      dom.winFaults.textContent = String(state.faults);
+      renderRewardStrip(dom.winRewards, snap);
+      dom.btnNextLevel.textContent = level.id < LEVELS.length ? 'Next Level' : 'Play Again';
+    }
   }
 
   if (screen === 'game_over') {
-    dom.gameOverLevelName.textContent = `${level.id}. ${level.title} — All ${maxFuses} fuses blown by short circuits.`;
+    dom.gameOverTitle.textContent = failure?.title ?? 'Circuit Breaker Tripped';
+    dom.gameOverLevelName.textContent = `${level.id}. ${level.title} — ${failure?.message ?? 'Chamber fault detected.'}`;
+    dom.gameOverTip.textContent = failure ? `Tip: ${failure.tip}` : '';
     dom.overMoves.textContent = String(state.moves);
     dom.overCycles.textContent = String(state.cycles);
+    dom.overFuses.textContent = `${fusesRemaining} / ${maxFuses}`;
   }
 }
 

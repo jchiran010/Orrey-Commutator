@@ -1101,6 +1101,58 @@ kbd {
   color: transparent;
 }
 
+/* Rewards, Failure Tip & Final Victory Screen */
+.reward-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.reward-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(230, 196, 120, 0.12);
+  border: 1px solid var(--border-strong);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--brass-specular);
+}
+
+.reward-chip.shards {
+  background: rgba(40, 216, 240, 0.12);
+  border-color: var(--cyan);
+  color: var(--cyan-core);
+}
+
+.failure-tip {
+  margin: 0 0 14px 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(255, 184, 48, 0.08);
+  border: 1px solid rgba(255, 184, 48, 0.28);
+  font-size: var(--fs-xs);
+  line-height: 1.42;
+  color: var(--text-soft);
+}
+
+.final-victory-card {
+  width: min(460px, 94vw);
+  border-color: var(--brass-specular);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.8),
+    0 0 58px rgba(255, 200, 96, 0.26),
+    0 0 36px rgba(40, 216, 240, 0.18);
+}
+
+.modal-stats-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .hidden {
   display: none !important;
 }

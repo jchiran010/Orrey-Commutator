@@ -13,6 +13,7 @@ function freshSave(): SaveData {
   return {
     version: 1,
     unlockedUpTo: 1,
+    totalShards: 0,
     muted: false,
     reducedMotion: false,
     levels: {},

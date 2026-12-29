@@ -58,24 +58,36 @@ export interface GameDOM {
   btnRotCCW: HTMLButtonElement;
   btnRotCW: HTMLButtonElement;
   victoryModal: HTMLElement;
+  finalVictoryModal: HTMLElement;
   winLevelName: HTMLElement;
   winStars: HTMLElement;
   winScore: HTMLElement;
   winMoves: HTMLElement;
   winCycles: HTMLElement;
   winFaults: HTMLElement;
+  winRewards: HTMLElement;
   btnReplay: HTMLButtonElement;
   btnVictoryLevels: HTMLButtonElement;
   btnNextLevel: HTMLButtonElement;
+  finalWinStars: HTMLElement;
+  finalWinLevels: HTMLElement;
+  finalWinTotalStars: HTMLElement;
+  finalWinShards: HTMLElement;
+  finalWinRewards: HTMLElement;
+  btnFinalLevels: HTMLButtonElement;
+  btnFinalPlayAgain: HTMLButtonElement;
   pauseLevelName: HTMLElement;
   btnResume: HTMLButtonElement;
   btnPauseRestart: HTMLButtonElement;
   btnPauseLevels: HTMLButtonElement;
   btnPauseHelp: HTMLButtonElement;
   btnPauseMenu: HTMLButtonElement;
+  gameOverTitle: HTMLElement;
   gameOverLevelName: HTMLElement;
+  gameOverTip: HTMLElement;
   overMoves: HTMLElement;
   overCycles: HTMLElement;
+  overFuses: HTMLElement;
   btnOverMenu: HTMLButtonElement;
   btnOverLevels: HTMLButtonElement;
   btnOverRetry: HTMLButtonElement;
@@ -135,24 +147,36 @@ export function queryGameDOM(): GameDOM {
     btnRotCCW: requireElement<HTMLButtonElement>('btnRotCCW'),
     btnRotCW: requireElement<HTMLButtonElement>('btnRotCW'),
     victoryModal: requireElement<HTMLElement>('victoryModal'),
+    finalVictoryModal: requireElement<HTMLElement>('finalVictoryModal'),
     winLevelName: requireElement<HTMLElement>('winLevelName'),
     winStars: requireElement<HTMLElement>('winStars'),
     winScore: requireElement<HTMLElement>('winScore'),
     winMoves: requireElement<HTMLElement>('winMoves'),
     winCycles: requireElement<HTMLElement>('winCycles'),
     winFaults: requireElement<HTMLElement>('winFaults'),
+    winRewards: requireElement<HTMLElement>('winRewards'),
     btnReplay: requireElement<HTMLButtonElement>('btnReplay'),
     btnVictoryLevels: requireElement<HTMLButtonElement>('btnVictoryLevels'),
     btnNextLevel: requireElement<HTMLButtonElement>('btnNextLevel'),
+    finalWinStars: requireElement<HTMLElement>('finalWinStars'),
+    finalWinLevels: requireElement<HTMLElement>('finalWinLevels'),
+    finalWinTotalStars: requireElement<HTMLElement>('finalWinTotalStars'),
+    finalWinShards: requireElement<HTMLElement>('finalWinShards'),
+    finalWinRewards: requireElement<HTMLElement>('finalWinRewards'),
+    btnFinalLevels: requireElement<HTMLButtonElement>('btnFinalLevels'),
+    btnFinalPlayAgain: requireElement<HTMLButtonElement>('btnFinalPlayAgain'),
     pauseLevelName: requireElement<HTMLElement>('pauseLevelName'),
     btnResume: requireElement<HTMLButtonElement>('btnResume'),
     btnPauseRestart: requireElement<HTMLButtonElement>('btnPauseRestart'),
     btnPauseLevels: requireElement<HTMLButtonElement>('btnPauseLevels'),
     btnPauseHelp: requireElement<HTMLButtonElement>('btnPauseHelp'),
     btnPauseMenu: requireElement<HTMLButtonElement>('btnPauseMenu'),
+    gameOverTitle: requireElement<HTMLElement>('gameOverTitle'),
     gameOverLevelName: requireElement<HTMLElement>('gameOverLevelName'),
+    gameOverTip: requireElement<HTMLElement>('gameOverTip'),
     overMoves: requireElement<HTMLElement>('overMoves'),
     overCycles: requireElement<HTMLElement>('overCycles'),
+    overFuses: requireElement<HTMLElement>('overFuses'),
     btnOverMenu: requireElement<HTMLButtonElement>('btnOverMenu'),
     btnOverLevels: requireElement<HTMLButtonElement>('btnOverLevels'),
     btnOverRetry: requireElement<HTMLButtonElement>('btnOverRetry'),
