@@ -771,6 +771,113 @@ kbd {
   margin-top: 7px;
 }
 
+/* Fuse Integrity & Level Select Grid */
+.fuse-pips {
+  letter-spacing: 2px;
+  color: var(--amber);
+}
+
+.fuse-pips.low,
+.fuse-blown {
+  color: var(--short);
+  text-shadow: 0 0 10px rgba(255, 69, 136, 0.45);
+}
+
+.level-select-card {
+  width: min(760px, 95vw);
+  max-height: 86dvh;
+  overflow-y: auto;
+}
+
+.level-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.level-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 14px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(24, 32, 50, 0.85), rgba(12, 16, 26, 0.92));
+  border: 1px solid var(--border);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  box-shadow: var(--shadow-inset-top), 0 4px 14px rgba(0, 0, 0, 0.36);
+  transition:
+    border-color var(--dur-fast) var(--ease-clockwork),
+    transform var(--dur-fast) var(--ease-clockwork),
+    box-shadow var(--dur-fast) var(--ease-clockwork);
+}
+
+.level-card:hover {
+  border-color: var(--brass);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow-brass), var(--shadow-inset-top);
+}
+
+.level-card.active {
+  border-color: var(--brass-specular);
+  background: linear-gradient(180deg, rgba(64, 48, 22, 0.56), rgba(18, 22, 34, 0.94));
+}
+
+.level-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.level-card-num {
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  color: var(--brass);
+  letter-spacing: 0.08em;
+}
+
+.level-card-stars {
+  color: var(--amber);
+  font-size: 0.86rem;
+  letter-spacing: 1px;
+}
+
+.level-card-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-base);
+  font-weight: 700;
+  color: var(--brass-specular);
+}
+
+.level-card-meta {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.modal-actions-stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.gameover-card {
+  border-color: var(--short);
+  box-shadow: 0 28px 72px rgba(0, 0, 0, 0.78), 0 0 44px rgba(255, 69, 136, 0.22);
+}
+
+.gameover-card h3 {
+  background: linear-gradient(135deg, #ffd0e2 0%, #ff4588 60%, #a81548 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 .hidden {
   display: none !important;
 }

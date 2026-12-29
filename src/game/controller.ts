@@ -19,14 +19,20 @@ import {
 } from '../render/geometry';
 import { OrreryRenderer } from '../render/renderer';
 import { GameLoop } from './loop';
+import { GameStateMachine, type ScreenState } from './stateMachine';
 import { loadSaveData, persistSaveData, type SaveData } from './storage';
 
+export const MAX_FUSES = 3;
+
 export interface Snapshot {
+  screen: ScreenState;
   level: LevelDef;
   state: GameState;
   circuit: CircuitEval;
   save: SaveData;
   selectedRingId: string | null;
+  fusesRemaining: number;
+  maxFuses: number;
   canUndo: boolean;
   autoRunning: boolean;
   hintVisible: boolean;
@@ -41,6 +47,7 @@ export class GameController {
   private ctx: CanvasRenderingContext2D;
   private renderer = new OrreryRenderer();
   private audio = new ClockworkAudio();
+  private fsm = new GameStateMachine('main_menu');
   private save: SaveData;
 
   private level: LevelDef;
@@ -90,6 +97,22 @@ export class GameController {
       },
       { fixedStep: 1 / 60, maxFrameDt: 0.05 }
     );
+    this.fsm.subscribe(({ to }) => {
+      this.inputEnabled = to === 'playing';
+      if (to === 'paused') {
+        this.autoRunning = false;
+        this.gameLoop.pause();
+      } else {
+        this.gameLoop.resume();
+      }
+      if (to !== 'playing') {
+        this.dragRingId = null;
+        this.dragAccum = 0;
+        this.autoRunning = false;
+      }
+      this.emit();
+    });
+    this.inputEnabled = this.fsm.isInputActive();
     this.gameLoop.start();
   }
 
@@ -108,14 +131,53 @@ export class GameController {
     }
   }
 
+  public getScreenState(): ScreenState {
+    return this.fsm.getState();
+  }
+
+  public enterGame(levelId?: number): void {
+    this.audio.unlock();
+    if (levelId !== undefined) {
+      this.loadLevel(levelId);
+    } else if (this.fsm.getState() === 'game_over' || this.fsm.getState() === 'victory') {
+      this.loadLevel(this.level.id);
+    }
+    this.fsm.transition('playing', 'start_or_resume');
+    this.canvas.focus();
+  }
+
+  public openLevelSelect(): void {
+    this.fsm.transition('level_select', 'open_level_select');
+  }
+
+  public openMainMenu(): void {
+    this.fsm.transition('main_menu', 'open_main_menu');
+  }
+
+  public pauseGame(): void {
+    if (this.fsm.transition('paused', 'user_pause')) {
+      this.audio.playClutch(false);
+    }
+  }
+
+  public resumeGame(): void {
+    if (this.fsm.transition('playing', 'user_resume')) {
+      this.audio.playClutch(true);
+      this.canvas.focus();
+    }
+  }
+
   public getSnapshot(): Snapshot {
     return {
+      screen: this.fsm.getState(),
       level: this.level,
       state: this.state,
       circuit: evaluateCircuit(this.level, this.state),
       save: this.save,
       selectedRingId: this.selectedRingId,
-      canUndo: this.history.length > 0,
+      fusesRemaining: Math.max(0, MAX_FUSES - this.state.faults),
+      maxFuses: MAX_FUSES,
+      canUndo: this.history.length > 0 && this.fsm.getState() === 'playing',
       autoRunning: this.autoRunning,
       hintVisible: this.hintVisible,
       toast: this.toast,
@@ -124,9 +186,19 @@ export class GameController {
   }
 
   public selectLevel(id: number): void {
+    this.audio.unlock();
+    this.loadLevel(id);
+    if (this.fsm.getState() !== 'playing') {
+      this.fsm.transition('playing', 'select_level');
+    } else {
+      this.emit();
+    }
+    this.canvas.focus();
+  }
+
+  private loadLevel(id: number): void {
     const lvl = getLevelById(id);
     if (!lvl) return;
-    this.audio.unlock();
     this.level = lvl;
     this.state = createInitialState(lvl);
     this.history = [];
@@ -136,7 +208,6 @@ export class GameController {
     this.hintVisible = false;
     this.toast = null;
     this.renderer.snapAngles(lvl, this.state);
-    this.emit();
   }
 
   public nextLevel(): void {
@@ -230,13 +301,25 @@ export class GameController {
       this.autoRunning = false;
       this.audio.playShort();
       this.renderer.spawnShortSparks(this.level, this.state);
-      this.showToast('Short circuit! Opposite polarities clashed — press Undo or isolate the arc.', 'warn', 3.4);
+      const remaining = Math.max(0, MAX_FUSES - this.state.faults);
+      if (remaining === 0) {
+        this.showToast('Circuit breaker tripped! All 3 fuses blown.', 'warn', 3.4);
+        this.fsm.transition('game_over', 'fuses_depleted');
+        return;
+      }
+      this.showToast(
+        `Short circuit! Fuse blown (${remaining}/${MAX_FUSES} left) — Undo or isolate the arc.`,
+        'warn',
+        3.2
+      );
     } else if (res.event.won) {
       this.autoRunning = false;
       this.audio.playVictory();
       this.renderer.spawnPulseWave(this.level, this.state, true);
       this.recordVictory();
       this.showToast('Resonance Lock achieved!', 'ok', 3.0);
+      this.fsm.transition('victory', 'resonance_lock');
+      return;
     } else {
       this.audio.playTick(res.event.lockedCount, res.event.totalReceptors);
       this.renderer.spawnPulseWave(this.level, this.state, false);
@@ -272,13 +355,15 @@ export class GameController {
 
   public resetLevel(): void {
     this.audio.unlock();
-    this.autoRunning = false;
-    this.history = [];
-    this.state = createInitialState(this.level);
-    this.hintVisible = false;
+    this.loadLevel(this.level.id);
     this.audio.playClutch(false);
     this.showToast('Level reset', 'info', 1.2);
-    this.emit();
+    if (this.fsm.getState() !== 'playing') {
+      this.fsm.transition('playing', 'restart_level');
+    } else {
+      this.emit();
+    }
+    this.canvas.focus();
   }
 
   public toggleHint(): void {

@@ -11,8 +11,8 @@
     <link rel="icon" type="image/svg+xml" href="./assets/images/favicon.svg" />
     <link rel="manifest" href="./assets/data/manifest.json" />
     <title>Orrery Commutator</title>
-    <script type="module" crossorigin src="./assets/index-D5tyiSDp.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DVZMW36R.css">
+    <script type="module" crossorigin src="./assets/index-BWOaeIXQ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DG8Xk8XR.css">
   </head>
   <body>
     <noscript>
@@ -38,7 +38,9 @@
         <nav class="level-pills" id="levelPills" aria-label="Level selector"></nav>
 
         <div class="header-utils">
-          <button type="button" class="btn btn-icon" id="btnMenu" title="Title Screen (Esc)">Menu</button>
+          <button type="button" class="btn btn-icon" id="btnPause" title="Pause (Esc)">Pause</button>
+          <button type="button" class="btn btn-icon" id="btnLevels" title="Level Selection">Levels</button>
+          <button type="button" class="btn btn-icon" id="btnMenu" title="Main Menu">Menu</button>
           <button type="button" class="btn btn-icon" id="btnHelp" title="Controls & Rules (?)">?</button>
           <button type="button" class="btn btn-icon" id="btnMute" title="Toggle Audio" aria-pressed="false">🔊</button>
           <button type="button" class="btn btn-icon" id="btnMotion" title="Toggle Reduced Motion" aria-pressed="false">Motion</button>
@@ -123,7 +125,28 @@
             <div class="title-levels" id="titleLevelList" aria-label="Select starting level"></div>
             <div class="title-actions">
               <button type="button" class="btn btn-primary btn-lg" id="btnStartPlay">Enter Orrery</button>
+              <button type="button" class="btn btn-lg" id="btnOpenLevelSelect">Select Level</button>
               <button type="button" class="btn btn-lg" id="btnTitleHelp">Controls</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Level Selection Gallery Overlay -->
+        <section
+          class="title-overlay hidden"
+          id="levelSelectScreen"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="levelSelectHeading"
+        >
+          <div class="title-card level-select-card">
+            <h2 id="levelSelectHeading" class="title-heading">Select Astrolabe</h2>
+            <p class="title-tagline">
+              Five progressive celestial mechanisms — clear within Par with zero blown fuses for ★★★.
+            </p>
+            <div class="level-grid" id="levelGrid"></div>
+            <div class="title-actions">
+              <button type="button" class="btn" id="btnLevelSelectBack">Back to Menu</button>
             </div>
           </div>
         </section>
@@ -143,6 +166,10 @@
           <div class="stat">
             <span class="stat-label">Receptors</span>
             <output class="stat-val" id="statRec">0 / 2</output>
+          </div>
+          <div class="stat" title="Blowing all 3 fuses on short circuits triggers Circuit Breaker (Game Over)">
+            <span class="stat-label">Fuses</span>
+            <output class="stat-val fuse-pips" id="statFuses" aria-label="3 of 3 fuses intact">●●●</output>
           </div>
           <span class="status-badge" id="statusBadge" role="status" aria-live="polite">STANDBY</span>
         </div>
@@ -173,7 +200,41 @@
         </div>
         <div class="modal-actions">
           <button type="button" class="btn" id="btnReplay">Replay</button>
+          <button type="button" class="btn" id="btnVictoryLevels">Levels</button>
           <button type="button" class="btn btn-primary" id="btnNextLevel">Next Level</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div class="modal-backdrop hidden" id="pauseModal" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal-card">
+        <h3 id="pauseTitle">Paused</h3>
+        <p class="modal-sub" id="pauseLevelName">Clockwork halted</p>
+        <div class="modal-actions modal-actions-stack">
+          <button type="button" class="btn btn-primary btn-lg" id="btnResume">Resume</button>
+          <button type="button" class="btn" id="btnPauseRestart">Restart Level</button>
+          <button type="button" class="btn" id="btnPauseLevels">Level Select</button>
+          <button type="button" class="btn" id="btnPauseHelp">Controls</button>
+          <button type="button" class="btn" id="btnPauseMenu">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over / Circuit Breaker Modal -->
+    <div class="modal-backdrop hidden" id="gameOverModal" role="dialog" aria-modal="true" aria-labelledby="gameOverTitle">
+      <div class="modal-card gameover-card">
+        <h3 id="gameOverTitle">Circuit Breaker</h3>
+        <p class="modal-sub" id="gameOverLevelName">All 3 fuses blown by short-circuit clashes.</p>
+        <div class="modal-stats">
+          <div class="stat"><span class="stat-label">Moves</span><span class="stat-val" id="overMoves"></span></div>
+          <div class="stat"><span class="stat-label">Cycles</span><span class="stat-val" id="overCycles"></span></div>
+          <div class="stat"><span class="stat-label">Fuses</span><span class="stat-val fuse-blown">0 / 3</span></div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="btnOverMenu">Main Menu</button>
+          <button type="button" class="btn" id="btnOverLevels">Levels</button>
+          <button type="button" class="btn btn-primary" id="btnOverRetry">Retry Level</button>
         </div>
       </div>
     </div>

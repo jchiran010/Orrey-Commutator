@@ -7,55 +7,54 @@ import { queryGameDOM } from './ui/dom';
 const dom = queryGameDOM();
 const controller = new GameController(dom.canvas);
 
-let titleOpen = true;
 let helpOpen = false;
 
-function syncOverlayState(): void {
-  const modalBlocking = titleOpen || helpOpen;
-  controller.setInputEnabled(!modalBlocking);
-  dom.titleScreen.classList.toggle('hidden', !titleOpen);
+function syncHelpModal(): void {
   dom.helpModal.classList.toggle('hidden', !helpOpen);
-}
-
-function enterGame(levelId?: number): void {
-  if (levelId !== undefined) {
-    controller.selectLevel(levelId);
-  }
-  titleOpen = false;
-  helpOpen = false;
-  syncOverlayState();
-  dom.canvas.focus();
-}
-
-function openTitleMenu(): void {
-  titleOpen = true;
-  helpOpen = false;
-  syncOverlayState();
-  dom.btnStartPlay.focus();
+  const playing = controller.getScreenState() === 'playing';
+  controller.setInputEnabled(playing && !helpOpen);
 }
 
 function openHelp(): void {
   helpOpen = true;
-  syncOverlayState();
+  syncHelpModal();
   dom.btnCloseHelp.focus();
 }
 
 function closeHelp(): void {
   helpOpen = false;
-  syncOverlayState();
-  if (!titleOpen) dom.canvas.focus();
+  syncHelpModal();
+  if (controller.getScreenState() === 'playing') {
+    dom.canvas.focus();
+  }
 }
 
-// Wire topbar & title screen controls
-dom.btnMenu.addEventListener('click', openTitleMenu);
+// Header & Navigation controls
+dom.btnPause.addEventListener('click', () => {
+  if (controller.getScreenState() === 'playing') controller.pauseGame();
+  else if (controller.getScreenState() === 'paused') controller.resumeGame();
+});
+dom.btnLevels.addEventListener('click', () => controller.openLevelSelect());
+dom.btnMenu.addEventListener('click', () => controller.openMainMenu());
 dom.btnHelp.addEventListener('click', openHelp);
-dom.btnTitleHelp.addEventListener('click', openHelp);
-dom.btnCloseHelp.addEventListener('click', closeHelp);
-dom.btnStartPlay.addEventListener('click', () => enterGame());
 dom.btnMute.addEventListener('click', () => controller.toggleMute());
 dom.btnMotion.addEventListener('click', () => controller.toggleReducedMotion());
 
-// Wire dock & modal gameplay controls
+// Title Screen & Level Select controls
+dom.btnStartPlay.addEventListener('click', () => controller.enterGame());
+dom.btnOpenLevelSelect.addEventListener('click', () => controller.openLevelSelect());
+dom.btnLevelSelectBack.addEventListener('click', () => controller.openMainMenu());
+dom.btnTitleHelp.addEventListener('click', openHelp);
+dom.btnCloseHelp.addEventListener('click', closeHelp);
+
+// Pause Modal controls
+dom.btnResume.addEventListener('click', () => controller.resumeGame());
+dom.btnPauseRestart.addEventListener('click', () => controller.resetLevel());
+dom.btnPauseLevels.addEventListener('click', () => controller.openLevelSelect());
+dom.btnPauseHelp.addEventListener('click', openHelp);
+dom.btnPauseMenu.addEventListener('click', () => controller.openMainMenu());
+
+// Gameplay Dock controls
 dom.btnUndo.addEventListener('click', () => controller.undo());
 dom.btnReset.addEventListener('click', () => controller.resetLevel());
 dom.btnHint.addEventListener('click', () => controller.toggleHint());
@@ -63,30 +62,51 @@ dom.btnRun.addEventListener('click', () => controller.toggleAutoRun());
 dom.btnStep.addEventListener('click', () => controller.doStepTick());
 dom.btnRotCCW.addEventListener('click', () => controller.rotateSelected(-1));
 dom.btnRotCW.addEventListener('click', () => controller.rotateSelected(1));
-dom.btnReplay.addEventListener('click', () => controller.resetLevel());
-dom.btnNextLevel.addEventListener('click', () => controller.nextLevel());
 
-// Global overlay keyboard shortcuts (Escape, ?, Enter to start from title)
+// Victory & Game Over Modal controls
+dom.btnReplay.addEventListener('click', () => controller.resetLevel());
+dom.btnVictoryLevels.addEventListener('click', () => controller.openLevelSelect());
+dom.btnNextLevel.addEventListener('click', () => controller.nextLevel());
+dom.btnOverMenu.addEventListener('click', () => controller.openMainMenu());
+dom.btnOverLevels.addEventListener('click', () => controller.openLevelSelect());
+dom.btnOverRetry.addEventListener('click', () => controller.resetLevel());
+
+// Global overlay keyboard navigation
 window.addEventListener('keydown', (e) => {
+  const screen = controller.getScreenState();
   if (e.key === 'Escape') {
     if (helpOpen) {
       closeHelp();
       e.preventDefault();
-    } else if (!titleOpen) {
-      openTitleMenu();
+    } else if (screen === 'playing') {
+      controller.pauseGame();
+      e.preventDefault();
+    } else if (screen === 'paused') {
+      controller.resumeGame();
+      e.preventDefault();
+    } else if (screen === 'level_select') {
+      controller.openMainMenu();
       e.preventDefault();
     }
   } else if (e.key === '?') {
     if (helpOpen) closeHelp();
     else openHelp();
     e.preventDefault();
-  } else if (titleOpen && !helpOpen && e.key === 'Enter') {
-    enterGame();
-    e.preventDefault();
+  } else if (e.key === 'Enter' && !helpOpen) {
+    if (screen === 'main_menu') {
+      controller.enterGame();
+      e.preventDefault();
+    } else if (screen === 'paused') {
+      controller.resumeGame();
+      e.preventDefault();
+    } else if (screen === 'game_over') {
+      controller.resetLevel();
+      e.preventDefault();
+    }
   }
 });
 
-function renderLevelPills(container: HTMLElement, snap: Snapshot, closeTitleOnClick: boolean): void {
+function renderLevelPills(container: HTMLElement, snap: Snapshot): void {
   container.innerHTML = '';
   for (const lvl of LEVELS) {
     const btn = document.createElement('button');
@@ -97,35 +117,78 @@ function renderLevelPills(container: HTMLElement, snap: Snapshot, closeTitleOnCl
     btn.innerHTML = `<span>${lvl.id}</span>${stars ? `<span class="pill-stars">${stars}</span>` : ''}`;
     btn.title = `${lvl.id}. ${lvl.title}`;
     btn.setAttribute('aria-label', `Level ${lvl.id}: ${lvl.title}`);
-    btn.addEventListener('click', () => {
-      if (closeTitleOnClick) enterGame(lvl.id);
-      else controller.selectLevel(lvl.id);
-    });
+    btn.addEventListener('click', () => controller.selectLevel(lvl.id));
     container.appendChild(btn);
   }
 }
 
-function renderUI(snap: Snapshot): void {
-  const { level, state, circuit, save } = snap;
+function renderLevelGrid(snap: Snapshot): void {
+  dom.levelGrid.innerHTML = '';
+  for (const lvl of LEVELS) {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = `level-card${lvl.id === snap.level.id ? ' active' : ''}`;
+    const prog = snap.save.levels[lvl.id];
+    const stars = prog ? '★'.repeat(prog.stars) + '☆'.repeat(3 - prog.stars) : '☆☆☆';
+    const best = prog ? `Best: ${prog.bestMoves}m / ${prog.bestCycles}c` : `Par: ${lvl.parMoves}m / ${lvl.parCycles}c`;
+    card.innerHTML = `
+      <div class="level-card-top">
+        <span class="level-card-num">ASTROLABE ${lvl.id}</span>
+        <span class="level-card-stars">${stars}</span>
+      </div>
+      <div class="level-card-title">${lvl.title}</div>
+      <div class="level-card-meta">${lvl.rings.length} Rings · ${lvl.detents} Detents · ${best}</div>
+    `;
+    card.addEventListener('click', () => controller.selectLevel(lvl.id));
+    dom.levelGrid.appendChild(card);
+  }
+}
 
-  renderLevelPills(dom.levelPills, snap, false);
-  renderLevelPills(dom.titleLevelList, snap, true);
+function renderUI(snap: Snapshot): void {
+  const { screen, level, state, circuit, save, fusesRemaining, maxFuses } = snap;
+
+  // Screen overlay visibility strictly driven by the 6-state FSM
+  dom.titleScreen.classList.toggle('hidden', screen !== 'main_menu');
+  dom.levelSelectScreen.classList.toggle('hidden', screen !== 'level_select');
+  dom.pauseModal.classList.toggle('hidden', screen !== 'paused');
+  dom.victoryModal.classList.toggle('hidden', screen !== 'victory');
+  dom.gameOverModal.classList.toggle('hidden', screen !== 'game_over');
+  dom.btnPause.disabled = screen !== 'playing' && screen !== 'paused';
+  dom.btnPause.textContent = screen === 'paused' ? 'Resume' : 'Pause';
+
+  if (helpOpen) {
+    controller.setInputEnabled(false);
+  }
+
+  renderLevelPills(dom.levelPills, snap);
+  renderLevelPills(dom.titleLevelList, snap);
+  if (screen === 'level_select') {
+    renderLevelGrid(snap);
+  }
 
   dom.btnStartPlay.textContent =
     state.moves > 0 || state.cycles > 0 ? 'Resume Orrery' : `Play Level ${level.id}`;
 
   dom.lvlTitle.textContent = `${level.id}. ${level.title}`;
   dom.lvlSub.textContent = level.subtitle;
+  dom.pauseLevelName.textContent = `${level.id}. ${level.title} — Clockwork halted`;
 
   dom.statMoves.textContent = `${state.moves} / ${level.parMoves}`;
   dom.statCycles.textContent = `${state.cycles} / ${level.parCycles}`;
+
+  dom.statFuses.textContent = '●'.repeat(fusesRemaining) + '○'.repeat(maxFuses - fusesRemaining);
+  dom.statFuses.className = `stat-val fuse-pips${fusesRemaining <= 1 ? ' low' : ''}`;
+  dom.statFuses.setAttribute('aria-label', `${fusesRemaining} of ${maxFuses} fuses intact`);
 
   const statuses = Object.values(circuit.receptorStatus);
   const alignedCount = statuses.filter((s) => s === 'locked').length;
   dom.statRec.textContent = `${alignedCount} / ${statuses.length}`;
 
   let badgeText = 'ALIGNING';
-  if (circuit.hasShort) {
+  if (screen === 'game_over') {
+    badgeText = 'BREAKER TRIPPED';
+    dom.statusBadge.className = 'status-badge short';
+  } else if (circuit.hasShort) {
     badgeText = 'SHORT CLASH';
     dom.statusBadge.className = 'status-badge short';
   } else if (statuses.some((s) => s === 'wrong_polarity')) {
@@ -138,9 +201,9 @@ function renderUI(snap: Snapshot): void {
     dom.statusBadge.className = 'status-badge';
   }
   dom.statusBadge.textContent = badgeText;
-  dom.boardA11yStatus.textContent = `Level ${level.id} ${level.title}. ${alignedCount} of ${statuses.length} receptors aligned. Status: ${badgeText}.`;
+  dom.boardA11yStatus.textContent = `State ${screen}. Level ${level.id} ${level.title}. ${alignedCount} of ${statuses.length} receptors aligned. ${fusesRemaining} of ${maxFuses} fuses intact. Status: ${badgeText}.`;
 
-  // Contextual Clutch & Commutator controls mirrored from canvas
+  // Contextual Clutch & Commutator buttons
   dom.contextualControls.innerHTML = '';
   for (const link of level.gearLinks) {
     if (!link.clutchable) continue;
@@ -150,6 +213,7 @@ function renderUI(snap: Snapshot): void {
     b.className = `btn btn-toggle${engaged ? ' on' : ''}`;
     b.textContent = engaged ? `${link.label}: ON` : `${link.label}: OFF`;
     b.title = 'Toggle clutch (C)';
+    b.disabled = screen !== 'playing';
     b.setAttribute('aria-pressed', String(engaged));
     b.addEventListener('click', () => controller.doToggleClutch(link.id));
     dom.contextualControls.appendChild(b);
@@ -163,6 +227,7 @@ function renderUI(snap: Snapshot): void {
     const shortLabel = comm.mode === 'invert' ? 'Invert ⇄' : 'Gate';
     b.textContent = `${shortLabel}: ${on ? 'ON' : 'OFF'}`;
     b.title = comm.mode === 'invert' ? 'Toggle Inverter (F)' : 'Toggle Gate (G)';
+    b.disabled = screen !== 'playing';
     b.setAttribute('aria-pressed', String(on));
     b.addEventListener('click', () => controller.doToggleCommutator(comm.id));
     dom.contextualControls.appendChild(b);
@@ -173,25 +238,30 @@ function renderUI(snap: Snapshot): void {
   dom.btnMotion.textContent = save.reducedMotion ? 'Still' : 'Motion';
   dom.btnMotion.setAttribute('aria-pressed', String(save.reducedMotion));
   document.body.classList.toggle('reduced-motion', save.reducedMotion);
-  dom.btnUndo.disabled = !snap.canUndo;
-  dom.btnRun.textContent = snap.autoRunning ? 'Pause' : 'Run';
-  dom.btnStep.disabled = state.won;
 
-  if (snap.hintVisible) {
+  const controlsDisabled = screen !== 'playing';
+  dom.btnRotCCW.disabled = controlsDisabled;
+  dom.btnRotCW.disabled = controlsDisabled;
+  dom.btnUndo.disabled = !snap.canUndo;
+  dom.btnRun.disabled = controlsDisabled;
+  dom.btnRun.textContent = snap.autoRunning ? 'Pause' : 'Run';
+  dom.btnStep.disabled = controlsDisabled || state.won;
+
+  if (snap.hintVisible && screen === 'playing') {
     dom.hintBox.textContent = `Hint: ${level.hint}`;
     dom.hintBox.classList.remove('hidden');
   } else {
     dom.hintBox.classList.add('hidden');
   }
 
-  if (snap.toast) {
+  if (snap.toast && screen === 'playing') {
     dom.toastBox.textContent = snap.toast;
     dom.toastBox.className = `toast ${snap.toastKind}`;
   } else {
     dom.toastBox.className = 'toast hidden';
   }
 
-  if (state.won) {
+  if (screen === 'victory') {
     const stars = computeStars(level, state);
     dom.winLevelName.textContent = `${level.id}. ${level.title}`;
     dom.winStars.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
@@ -199,11 +269,13 @@ function renderUI(snap: Snapshot): void {
     dom.winCycles.textContent = `${state.cycles} / ${level.parCycles}`;
     dom.winFaults.textContent = String(state.faults);
     dom.btnNextLevel.textContent = level.id < LEVELS.length ? 'Next Level' : 'Play Again';
-    dom.victoryModal.classList.remove('hidden');
-  } else {
-    dom.victoryModal.classList.add('hidden');
+  }
+
+  if (screen === 'game_over') {
+    dom.gameOverLevelName.textContent = `${level.id}. ${level.title} — All ${maxFuses} fuses blown by short circuits.`;
+    dom.overMoves.textContent = String(state.moves);
+    dom.overCycles.textContent = String(state.cycles);
   }
 }
 
-syncOverlayState();
 controller.subscribe(renderUI);
