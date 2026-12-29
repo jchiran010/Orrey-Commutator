@@ -218,10 +218,20 @@ export function rotorPointKinematics(
 /** Manages a dictionary of synchronized spinning rotors (one per ring). */
 export class RotorSystem {
   private rotors = new Map<string, RotorState>();
-  private readonly config: RotorConfig;
+  private config: RotorConfig;
 
   constructor(config: RotorConfig = DEFAULT_ROTOR_CONFIG) {
-    this.config = config;
+    this.config = { ...config };
+  }
+
+  public setSpeedScale(scale: number): void {
+    const safe = Math.max(0.5, Math.min(2.5, scale));
+    this.config = {
+      ...DEFAULT_ROTOR_CONFIG,
+      stiffness: DEFAULT_ROTOR_CONFIG.stiffness * safe * safe,
+      damping: DEFAULT_ROTOR_CONFIG.damping * safe,
+      maxSpeedRadPerSec: DEFAULT_ROTOR_CONFIG.maxSpeedRadPerSec * safe,
+    };
   }
 
   public syncTargets(targets: Record<string, number>, instant = false): void {

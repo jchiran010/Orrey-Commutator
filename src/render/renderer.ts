@@ -117,6 +117,7 @@ export class OrreryRenderer {
     for (const ring of level.rings) {
       targets[ring.id] = ((state.offsets[ring.id] ?? 0) / ring.detents) * Math.PI * 2;
     }
+    this.rotors.setSpeedScale(level.id === 4 ? 1.35 : level.id === 5 ? 1.2 : 1.0);
     this.rotors.syncTargets(targets, reducedMotion);
     this.rotors.step(dt, reducedMotion);
 

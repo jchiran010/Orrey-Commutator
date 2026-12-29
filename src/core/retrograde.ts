@@ -235,9 +235,9 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       id: `retro_${level.id}_a`,
       label: 'Retrograde Probe',
       orbitRadiusRatio: 0.935,
-      progradeSpeed: level.id === 2 ? 0.36 : 0.28,
-      retrogradeAmp: level.id === 2 ? 0.54 : 0.42,
-      retrogradeFreq: level.id === 2 ? 1.25 : 1.05,
+      progradeSpeed: level.id === 4 ? 0.46 : level.id === 2 ? 0.36 : 0.28,
+      retrogradeAmp: level.id === 4 ? 0.72 : level.id === 2 ? 0.54 : 0.42,
+      retrogradeFreq: level.id === 4 ? 1.65 : level.id === 2 ? 1.25 : 1.05,
       phaseOffsetRad: 0,
       tipRadiusRatio: 0.022,
     },
@@ -249,10 +249,10 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       label: 'Escapement Vane',
       orbitRadiusRatio: 0.935,
       arcSpanRad: 0.26,
-      speedRadPerSec: level.id === 2 || level.id >= 4 ? 0.55 : 0.42,
+      speedRadPerSec: level.id === 4 ? 0.88 : level.id === 2 || level.id >= 5 ? 0.55 : 0.42,
       direction: -1,
       phaseOffsetRad: Math.PI,
-      pattern: level.id === 2 ? 'burst' : level.id === 3 ? 'pulsed' : level.id === 4 ? 'oscillating' : 'burst',
+      pattern: level.id === 2 || level.id === 4 || level.id >= 5 ? 'burst' : 'pulsed',
       hitRadiusRatio: 0.028,
     },
   ];
@@ -301,6 +301,41 @@ export function createRetrogradeSetForLevel(level: LevelDef): {
       pattern: 'oscillating',
       hitRadiusRatio: 0.024,
     });
+  } else if (level.id === 4) {
+    arms.push({
+      id: `retro_${level.id}_b`,
+      label: 'Storm Counter Probe',
+      orbitRadiusRatio: 0.935,
+      progradeSpeed: -0.42,
+      retrogradeAmp: 0.62,
+      retrogradeFreq: 1.45,
+      phaseOffsetRad: Math.PI,
+      tipRadiusRatio: 0.021,
+    });
+    obstacles.push(
+      {
+        id: `obs_${level.id}_b`,
+        label: 'Storm Pendulum Vane',
+        orbitRadiusRatio: 0.935,
+        arcSpanRad: 0.24,
+        speedRadPerSec: 0.82,
+        direction: 1,
+        phaseOffsetRad: Math.PI / 3,
+        pattern: 'oscillating',
+        hitRadiusRatio: 0.025,
+      },
+      {
+        id: `obs_${level.id}_c`,
+        label: 'Storm Escapement Vane',
+        orbitRadiusRatio: 0.935,
+        arcSpanRad: 0.20,
+        speedRadPerSec: 0.76,
+        direction: 1,
+        phaseOffsetRad: (Math.PI * 4) / 3,
+        pattern: 'pulsed',
+        hitRadiusRatio: 0.024,
+      }
+    );
   } else if (level.id >= 5) {
     obstacles.push({
       id: `obs_${level.id}_b`,
