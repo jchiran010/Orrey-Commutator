@@ -927,6 +927,41 @@ kbd {
   overflow-y: auto;
 }
 
+.campaign-summary {
+  display: inline-block;
+  margin-bottom: 14px;
+  padding: 5px 14px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-recessed);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--brass-specular);
+  letter-spacing: 0.05em;
+}
+
+.level-pill.locked,
+.level-card.locked {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.4);
+}
+
+.level-pill.locked:hover,
+.level-card.locked:hover {
+  transform: none;
+  border-color: var(--border);
+  box-shadow: var(--shadow-inset-top);
+}
+
+.level-card-badge {
+  font-size: 0.62rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cyan-core);
+}
+
 .level-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));

@@ -2,6 +2,7 @@ import './ui/styles.css';
 import { computeStars } from './core/simulation';
 import { GameController, type Snapshot } from './game/controller';
 import { mapKeyToAction } from './game/input';
+import { getLevelMeta, isLevelUnlocked } from './game/progression';
 import { LEVELS } from './levels';
 import { queryGameDOM } from './ui/dom';
 
@@ -50,6 +51,7 @@ dom.btnMotion.addEventListener('click', () => controller.toggleReducedMotion());
 dom.btnStartPlay.addEventListener('click', () => controller.enterGame());
 dom.btnOpenLevelSelect.addEventListener('click', () => controller.openLevelSelect());
 dom.btnLevelSelectBack.addEventListener('click', () => controller.openMainMenu());
+dom.btnResetProgress.addEventListener('click', () => controller.resetCampaignProgress());
 dom.btnTitleHelp.addEventListener('click', openHelp);
 dom.btnCloseHelp.addEventListener('click', closeHelp);
 
@@ -160,37 +162,57 @@ window.addEventListener('keydown', (e) => {
 function renderLevelPills(container: HTMLElement, snap: Snapshot): void {
   container.innerHTML = '';
   for (const lvl of LEVELS) {
+    const unlocked = isLevelUnlocked(snap.save, lvl.id);
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = `level-pill${lvl.id === snap.level.id ? ' active' : ''}`;
+    btn.disabled = !unlocked;
+    btn.className = `level-pill${lvl.id === snap.level.id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
     const prog = snap.save.levels[lvl.id];
     const stars = prog ? '★'.repeat(prog.stars) + '☆'.repeat(3 - prog.stars) : '';
-    btn.innerHTML = `<span>${lvl.id}</span>${stars ? `<span class="pill-stars">${stars}</span>` : ''}`;
-    btn.title = `${lvl.id}. ${lvl.title}`;
-    btn.setAttribute('aria-label', `Level ${lvl.id}: ${lvl.title}`);
-    btn.addEventListener('click', () => controller.selectLevel(lvl.id));
+    btn.innerHTML = unlocked
+      ? `<span>${lvl.id}</span>${stars ? `<span class="pill-stars">${stars}</span>` : ''}`
+      : `<span>${lvl.id}</span><span aria-hidden="true">🔒</span>`;
+    btn.title = unlocked ? `${lvl.id}. ${lvl.title}` : `Clear Level ${lvl.id - 1} to unlock`;
+    btn.setAttribute('aria-label', unlocked ? `Level ${lvl.id}: ${lvl.title}` : `Level ${lvl.id} locked`);
+    if (unlocked) {
+      btn.addEventListener('click', () => controller.selectLevel(lvl.id));
+    }
     container.appendChild(btn);
   }
 }
 
 function renderLevelGrid(snap: Snapshot): void {
+  const { campaign } = snap;
+  dom.campaignSummary.textContent = `${campaign.completedCount} / ${campaign.totalLevels} Cleared · ${campaign.totalStars} / ${campaign.maxStars} ★ · ${campaign.completionPct}%`;
   dom.levelGrid.innerHTML = '';
   for (const lvl of LEVELS) {
+    const unlocked = isLevelUnlocked(snap.save, lvl.id);
+    const meta = getLevelMeta(lvl.id);
     const card = document.createElement('button');
     card.type = 'button';
-    card.className = `level-card${lvl.id === snap.level.id ? ' active' : ''}`;
+    card.disabled = !unlocked;
+    card.className = `level-card${lvl.id === snap.level.id ? ' active' : ''}${unlocked ? '' : ' locked'}`;
     const prog = snap.save.levels[lvl.id];
-    const stars = prog ? '★'.repeat(prog.stars) + '☆'.repeat(3 - prog.stars) : '☆☆☆';
-    const best = prog ? `Best: ${prog.bestMoves}m / ${prog.bestCycles}c` : `Par: ${lvl.parMoves}m / ${lvl.parCycles}c`;
+    const stars = unlocked
+      ? prog
+        ? '★'.repeat(prog.stars) + '☆'.repeat(3 - prog.stars)
+        : '☆☆☆'
+      : '🔒';
+    const best = prog
+      ? `Best: ${prog.bestMoves}m / ${prog.bestCycles}c`
+      : `Par: ${lvl.parMoves}m / ${lvl.parCycles}c`;
     card.innerHTML = `
       <div class="level-card-top">
         <span class="level-card-num">ASTROLABE ${lvl.id}</span>
         <span class="level-card-stars">${stars}</span>
       </div>
       <div class="level-card-title">${lvl.title}</div>
-      <div class="level-card-meta">${lvl.rings.length} Rings · ${lvl.detents} Detents · ${best}</div>
+      <div class="level-card-badge">${meta.difficultyLabel} · Tier ${meta.difficultyTier}/5</div>
+      <div class="level-card-meta">${unlocked ? `${lvl.rings.length} Rings · ${lvl.detents} Detents · ${best}` : `Clear Level ${lvl.id - 1} to unlock`}</div>
     `;
-    card.addEventListener('click', () => controller.selectLevel(lvl.id));
+    if (unlocked) {
+      card.addEventListener('click', () => controller.selectLevel(lvl.id));
+    }
     dom.levelGrid.appendChild(card);
   }
 }

@@ -31,6 +31,14 @@ import {
 import { OrreryRenderer } from '../render/renderer';
 import { CanvasInputManager } from './input';
 import { GameLoop } from './loop';
+import {
+  clearCampaignProgress,
+  getCampaignSummary,
+  getNextLevelId,
+  isLevelUnlocked,
+  recordLevelCompletion,
+  type CampaignSummary,
+} from './progression';
 import { GameStateMachine, type ScreenState } from './stateMachine';
 import { loadSaveData, persistSaveData, type SaveData } from './storage';
 
@@ -43,6 +51,7 @@ export interface Snapshot {
   circuit: CircuitEval;
   dcFlow: DCFlowReport;
   tutorial: TutorialStatus;
+  campaign: CampaignSummary;
   save: SaveData;
   selectedRingId: string | null;
   fusesRemaining: number;
@@ -209,6 +218,7 @@ export class GameController {
       circuit,
       dcFlow,
       tutorial,
+      campaign: getCampaignSummary(this.save),
       save: this.save,
       selectedRingId: this.selectedRingId,
       fusesRemaining: Math.max(0, MAX_FUSES - this.state.faults),
@@ -224,6 +234,12 @@ export class GameController {
 
   public selectLevel(id: number): void {
     this.audio.unlock();
+    if (!isLevelUnlocked(this.save, id)) {
+      this.audio.playJam();
+      this.showToast(`Clear Level ${id - 1} to unlock Level ${id}.`, 'warn', 2.0);
+      this.emit();
+      return;
+    }
     this.loadLevel(id);
     if (this.fsm.getState() !== 'playing') {
       this.fsm.transition('playing', 'select_level');
@@ -231,6 +247,15 @@ export class GameController {
       this.emit();
     }
     this.canvas.focus();
+  }
+
+  public resetCampaignProgress(): void {
+    this.save = clearCampaignProgress(this.save);
+    persistSaveData(this.save);
+    this.loadLevel(LEVELS[0].id);
+    this.audio.playClutch(false);
+    this.showToast('Progress reset to Level 1', 'info', 1.8);
+    this.emit();
   }
 
   private loadLevel(id: number): void {
@@ -251,9 +276,12 @@ export class GameController {
   }
 
   public nextLevel(): void {
-    const next = LEVELS.find((l) => l.id === this.level.id + 1);
-    if (next) this.selectLevel(next.id);
-    else this.selectLevel(LEVELS[0].id);
+    const nextId = getNextLevelId(this.level.id);
+    if (nextId !== null && isLevelUnlocked(this.save, nextId)) {
+      this.selectLevel(nextId);
+    } else {
+      this.selectLevel(LEVELS[0].id);
+    }
   }
 
   public selectRing(ringId: string): void {
@@ -264,6 +292,7 @@ export class GameController {
   }
 
   public previewLevel(id: number): void {
+    if (!isLevelUnlocked(this.save, id)) return;
     if (this.fsm.getState() === 'playing') {
       this.selectLevel(id);
       return;
@@ -273,9 +302,12 @@ export class GameController {
   }
 
   public previewLevelDelta(delta: -1 | 1): void {
-    const idx = LEVELS.findIndex((l) => l.id === this.level.id);
-    const nextIdx = (idx + delta + LEVELS.length) % LEVELS.length;
-    this.previewLevel(LEVELS[nextIdx].id);
+    const unlocked = LEVELS.filter((l) => isLevelUnlocked(this.save, l.id));
+    if (unlocked.length === 0) return;
+    const idx = unlocked.findIndex((l) => l.id === this.level.id);
+    const baseIdx = idx >= 0 ? idx : 0;
+    const nextIdx = (baseIdx + delta + unlocked.length) % unlocked.length;
+    this.previewLevel(unlocked[nextIdx].id);
   }
 
   public cycleRingSelection(delta: -1 | 1 = 1): void {
@@ -570,22 +602,12 @@ export class GameController {
 
   private recordVictory(): void {
     const stars = computeStars(this.level, this.state);
-    const prev = this.save.levels[this.level.id];
-    if (
-      !prev ||
-      stars > prev.stars ||
-      (stars === prev.stars && this.state.moves < prev.bestMoves) ||
-      (stars === prev.stars && this.state.moves === prev.bestMoves && this.state.cycles < prev.bestCycles)
-    ) {
-      this.save.levels[this.level.id] = {
-        stars: Math.max(stars, prev?.stars ?? 0),
-        bestMoves: prev ? Math.min(this.state.moves, prev.bestMoves) : this.state.moves,
-        bestCycles: prev ? Math.min(this.state.cycles, prev.bestCycles) : this.state.cycles,
-      };
-    }
-    this.save.unlockedUpTo = Math.min(
-      LEVELS.length,
-      Math.max(this.save.unlockedUpTo, this.level.id + 1)
+    this.save = recordLevelCompletion(
+      this.save,
+      this.level.id,
+      stars,
+      this.state.moves,
+      this.state.cycles
     );
     persistSaveData(this.save);
   }

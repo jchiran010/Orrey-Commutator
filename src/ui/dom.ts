@@ -11,6 +11,7 @@ export interface GameDOM {
   canvas: HTMLCanvasElement;
   levelPills: HTMLElement;
   titleLevelList: HTMLElement;
+  campaignSummary: HTMLElement;
   levelGrid: HTMLElement;
   titleScreen: HTMLElement;
   levelSelectScreen: HTMLElement;
@@ -43,6 +44,7 @@ export interface GameDOM {
   btnStartPlay: HTMLButtonElement;
   btnOpenLevelSelect: HTMLButtonElement;
   btnLevelSelectBack: HTMLButtonElement;
+  btnResetProgress: HTMLButtonElement;
   btnTitleHelp: HTMLButtonElement;
   btnUndo: HTMLButtonElement;
   btnReset: HTMLButtonElement;
@@ -81,6 +83,7 @@ export function queryGameDOM(): GameDOM {
     canvas: requireElement<HTMLCanvasElement>('orreryCanvas'),
     levelPills: requireElement<HTMLElement>('levelPills'),
     titleLevelList: requireElement<HTMLElement>('titleLevelList'),
+    campaignSummary: requireElement<HTMLElement>('campaignSummary'),
     levelGrid: requireElement<HTMLElement>('levelGrid'),
     titleScreen: requireElement<HTMLElement>('titleScreen'),
     levelSelectScreen: requireElement<HTMLElement>('levelSelectScreen'),
@@ -113,6 +116,7 @@ export function queryGameDOM(): GameDOM {
     btnStartPlay: requireElement<HTMLButtonElement>('btnStartPlay'),
     btnOpenLevelSelect: requireElement<HTMLButtonElement>('btnOpenLevelSelect'),
     btnLevelSelectBack: requireElement<HTMLButtonElement>('btnLevelSelectBack'),
+    btnResetProgress: requireElement<HTMLButtonElement>('btnResetProgress'),
     btnTitleHelp: requireElement<HTMLButtonElement>('btnTitleHelp'),
     btnUndo: requireElement<HTMLButtonElement>('btnUndo'),
     btnReset: requireElement<HTMLButtonElement>('btnReset'),
