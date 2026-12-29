@@ -1,6 +1,7 @@
 import './ui/styles.css';
 import { computeStars } from './core/simulation';
 import { GameController, type Snapshot } from './game/controller';
+import { mapKeyToAction } from './game/input';
 import { LEVELS } from './levels';
 import { queryGameDOM } from './ui/dom';
 
@@ -71,38 +72,83 @@ dom.btnOverMenu.addEventListener('click', () => controller.openMainMenu());
 dom.btnOverLevels.addEventListener('click', () => controller.openLevelSelect());
 dom.btnOverRetry.addEventListener('click', () => controller.resetLevel());
 
-// Global overlay keyboard navigation
+// Unified keyboard dispatch across all 6 screens (starting, navigation, beam adjustment, commutator flipping)
 window.addEventListener('keydown', (e) => {
-  const screen = controller.getScreenState();
-  if (e.key === 'Escape') {
-    if (helpOpen) {
-      closeHelp();
-      e.preventDefault();
-    } else if (screen === 'playing') {
-      controller.pauseGame();
-      e.preventDefault();
-    } else if (screen === 'paused') {
-      controller.resumeGame();
-      e.preventDefault();
-    } else if (screen === 'level_select') {
-      controller.openMainMenu();
-      e.preventDefault();
-    }
-  } else if (e.key === '?') {
-    if (helpOpen) closeHelp();
-    else openHelp();
-    e.preventDefault();
-  } else if (e.key === 'Enter' && !helpOpen) {
-    if (screen === 'main_menu') {
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  const action = mapKeyToAction(controller.getScreenState(), e.key, e.shiftKey, helpOpen);
+  if (!action) return;
+
+  e.preventDefault();
+  switch (action.type) {
+    case 'start_game':
       controller.enterGame();
-      e.preventDefault();
-    } else if (screen === 'paused') {
+      break;
+    case 'open_level_select':
+      controller.openLevelSelect();
+      break;
+    case 'open_main_menu':
+      controller.openMainMenu();
+      break;
+    case 'select_level_delta':
+      controller.previewLevelDelta(action.delta);
+      break;
+    case 'select_level_index':
+      if (LEVELS[action.index]) controller.previewLevel(LEVELS[action.index].id);
+      break;
+    case 'pause':
+      controller.pauseGame();
+      break;
+    case 'resume':
       controller.resumeGame();
-      e.preventDefault();
-    } else if (screen === 'game_over') {
+      break;
+    case 'next_level':
+      controller.nextLevel();
+      break;
+    case 'retry_level':
+    case 'reset':
       controller.resetLevel();
-      e.preventDefault();
+      break;
+    case 'toggle_help':
+      openHelp();
+      break;
+    case 'close_help':
+      closeHelp();
+      break;
+    case 'toggle_mute':
+      controller.toggleMute();
+      break;
+    case 'rotate':
+      controller.rotateSelected(action.delta);
+      break;
+    case 'select_ring_index': {
+      const ring = controller.getSnapshot().level.rings[action.index];
+      if (ring) controller.selectRing(ring.id);
+      break;
     }
+    case 'cycle_ring':
+      controller.cycleRingSelection(action.delta);
+      break;
+    case 'toggle_clutch':
+      controller.toggleFirstClutch();
+      break;
+    case 'toggle_inverter':
+      controller.toggleFirstInverter();
+      break;
+    case 'toggle_gate':
+      controller.toggleFirstGate();
+      break;
+    case 'step_tick':
+      controller.doStepTick();
+      break;
+    case 'toggle_autorun':
+      controller.toggleAutoRun();
+      break;
+    case 'undo':
+      controller.undo();
+      break;
+    case 'toggle_hint':
+      controller.toggleHint();
+      break;
   }
 });
 

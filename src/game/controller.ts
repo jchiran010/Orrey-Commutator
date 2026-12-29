@@ -18,6 +18,7 @@ import {
   pointAngle,
 } from '../render/geometry';
 import { OrreryRenderer } from '../render/renderer';
+import { CanvasInputManager } from './input';
 import { GameLoop } from './loop';
 import { GameStateMachine, type ScreenState } from './stateMachine';
 import { loadSaveData, persistSaveData, type SaveData } from './storage';
@@ -63,11 +64,7 @@ export class GameController {
   private toastKind: 'info' | 'warn' | 'ok' = 'info';
   private toastTimer = 0;
 
-  private dragRingId: string | null = null;
-  private dragStartAngle = 0;
-  private dragAccum = 0;
-  private dragMoved = false;
-
+  private inputManager!: CanvasInputManager;
   private gameLoop: GameLoop;
   private listeners = new Set<Listener>();
   private cssWidth = 600;
@@ -106,8 +103,7 @@ export class GameController {
         this.gameLoop.resume();
       }
       if (to !== 'playing') {
-        this.dragRingId = null;
-        this.dragAccum = 0;
+        this.inputManager.cancelDrag();
         this.autoRunning = false;
       }
       this.emit();
@@ -126,8 +122,7 @@ export class GameController {
     this.inputEnabled = enabled;
     if (!enabled) {
       this.autoRunning = false;
-      this.dragRingId = null;
-      this.dragAccum = 0;
+      this.inputManager.cancelDrag();
     }
   }
 
@@ -223,11 +218,57 @@ export class GameController {
     }
   }
 
-  public cycleRingSelection(): void {
+  public previewLevel(id: number): void {
+    if (this.fsm.getState() === 'playing') {
+      this.selectLevel(id);
+      return;
+    }
+    this.loadLevel(id);
+    this.emit();
+  }
+
+  public previewLevelDelta(delta: -1 | 1): void {
+    const idx = LEVELS.findIndex((l) => l.id === this.level.id);
+    const nextIdx = (idx + delta + LEVELS.length) % LEVELS.length;
+    this.previewLevel(LEVELS[nextIdx].id);
+  }
+
+  public cycleRingSelection(delta: -1 | 1 = 1): void {
     const idx = this.level.rings.findIndex((r) => r.id === this.selectedRingId);
-    const nextIdx = (idx + 1) % this.level.rings.length;
+    const len = this.level.rings.length;
+    const nextIdx = (idx + delta + len) % len;
     this.selectedRingId = this.level.rings[nextIdx].id;
     this.emit();
+  }
+
+  public toggleFirstClutch(): void {
+    const clutch = this.level.gearLinks.find((g) => g.clutchable);
+    if (clutch) this.doToggleClutch(clutch.id);
+  }
+
+  public toggleFirstInverter(): void {
+    const inv = this.level.commutators.find((c) => !c.locked && c.mode === 'invert');
+    if (inv) this.doToggleCommutator(inv.id);
+  }
+
+  public toggleFirstGate(): void {
+    const gate = this.level.commutators.find((c) => !c.locked && c.mode === 'gate');
+    if (gate) this.doToggleCommutator(gate.id);
+  }
+
+  public handleHubClick(): void {
+    const hubId = this.level.hubCommutatorId;
+    if (!hubId) {
+      this.doStepTick();
+      return;
+    }
+    const comm = this.level.commutators.find((c) => c.id === hubId);
+    if (comm && !comm.locked) {
+      this.doToggleCommutator(comm.id);
+    } else {
+      this.showToast('Auto-commutating core flips every beat — press Space to Pulse.', 'info', 2.2);
+      this.emit();
+    }
   }
 
   public rotateSelected(delta: number): void {
@@ -401,8 +442,8 @@ export class GameController {
 
   public dispose(): void {
     this.gameLoop.stop();
+    this.inputManager.dispose();
     window.removeEventListener('resize', this.onResize);
-    window.removeEventListener('keydown', this.onKeyDown);
   }
 
   private recordVictory(): void {
@@ -459,132 +500,39 @@ export class GameController {
     return null;
   }
 
-  private getCanvasPoint(e: PointerEvent): { x: number; y: number } {
-    const rect = this.canvas.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
-  }
-
   private onResize = () => this.handleResize();
-
-  private onKeyDown = (e: KeyboardEvent) => {
-    if (!this.inputEnabled) return;
-    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-    const key = e.key.toLowerCase();
-
-    if (['1', '2', '3', '4'].includes(key)) {
-      const idx = Number(key) - 1;
-      if (this.level.rings[idx]) {
-        this.selectRing(this.level.rings[idx].id);
-        e.preventDefault();
-      }
-    } else if (key === 'tab') {
-      this.cycleRingSelection();
-      e.preventDefault();
-    } else if (key === 'arrowleft' || key === 'a') {
-      this.rotateSelected(-1);
-      e.preventDefault();
-    } else if (key === 'arrowright' || key === 'd') {
-      this.rotateSelected(1);
-      e.preventDefault();
-    } else if (key === ' ') {
-      this.doStepTick();
-      e.preventDefault();
-    } else if (key === 'p') {
-      this.toggleAutoRun();
-    } else if (key === 'z') {
-      this.undo();
-    } else if (key === 'r') {
-      this.resetLevel();
-    } else if (key === 'h') {
-      this.toggleHint();
-    } else if (key === 'c') {
-      const clutch = this.level.gearLinks.find((g) => g.clutchable);
-      if (clutch) this.doToggleClutch(clutch.id);
-    } else if (key === 'f') {
-      const inv = this.level.commutators.find((c) => !c.locked && c.mode === 'invert');
-      if (inv) this.doToggleCommutator(inv.id);
-    } else if (key === 'g') {
-      const gate = this.level.commutators.find((c) => !c.locked && c.mode === 'gate');
-      if (gate) this.doToggleCommutator(gate.id);
-    }
-  };
 
   private bindEvents(): void {
     window.addEventListener('resize', this.onResize);
-    window.addEventListener('keydown', this.onKeyDown);
-
-    this.canvas.addEventListener('pointerdown', (e) => {
-      if (!this.inputEnabled) return;
-      this.audio.unlock();
-      const pt = this.getCanvasPoint(e);
-      const ctrl = this.hitTestControls(pt.x, pt.y);
-      if (ctrl) {
+    this.inputManager = new CanvasInputManager(this.canvas, {
+      isEnabled: () => this.inputEnabled,
+      getDetents: () => this.level.detents,
+      getPointAngle: (px, py) => {
+        const geom = this.renderer.getGeometry();
+        return geom ? pointAngle(geom, px, py) : null;
+      },
+      hitTestControl: (px, py) => this.hitTestControls(px, py),
+      hitTestRing: (px, py) => {
+        const geom = this.renderer.getGeometry();
+        return geom ? hitTestRing(geom, px, py) : null;
+      },
+      hitTestHub: (px, py) => {
+        const geom = this.renderer.getGeometry();
+        return geom ? Math.hypot(px - geom.cx, py - geom.cy) <= geom.hubRadius * 0.9 : false;
+      },
+      onControlClick: (ctrl) => {
         if (ctrl.startsWith('comm:')) this.doToggleCommutator(ctrl.slice(5));
         else if (ctrl.startsWith('clutch:')) this.doToggleClutch(ctrl.slice(7));
-        return;
-      }
-
-      const geom = this.renderer.getGeometry();
-      if (!geom) return;
-      const ringId = hitTestRing(geom, pt.x, pt.y);
-      if (ringId) {
-        this.selectedRingId = ringId;
-        this.dragRingId = ringId;
-        this.dragStartAngle = pointAngle(geom, pt.x, pt.y);
-        this.dragAccum = 0;
-        this.dragMoved = false;
-        this.canvas.setPointerCapture(e.pointerId);
-        this.emit();
-      }
+      },
+      onHubClick: () => this.handleHubClick(),
+      onRingSelect: (ringId) => this.selectRing(ringId),
+      onRingStep: (ringId, delta) => this.doRotate(ringId, delta),
+      onHoverChange: (ringId, ctrlId) => {
+        this.hoveredRingId = ringId;
+        this.hoveredControlId = ctrlId;
+      },
+      onUnlockAudio: () => this.audio.unlock(),
     });
-
-    this.canvas.addEventListener('pointermove', (e) => {
-      const pt = this.getCanvasPoint(e);
-      const geom = this.renderer.getGeometry();
-      if (!geom) return;
-
-      if (this.dragRingId) {
-        const currAngle = pointAngle(geom, pt.x, pt.y);
-        let deltaRad = currAngle - this.dragStartAngle;
-        if (deltaRad > Math.PI) deltaRad -= Math.PI * 2;
-        if (deltaRad < -Math.PI) deltaRad += Math.PI * 2;
-        this.dragStartAngle = currAngle;
-        this.dragAccum += deltaRad;
-
-        const stepRad = (Math.PI * 2) / this.level.detents;
-        while (this.dragAccum >= stepRad * 0.72) {
-          this.dragAccum -= stepRad;
-          this.dragMoved = true;
-          this.doRotate(this.dragRingId, 1);
-        }
-        while (this.dragAccum <= -stepRad * 0.72) {
-          this.dragAccum += stepRad;
-          this.dragMoved = true;
-          this.doRotate(this.dragRingId, -1);
-        }
-        this.canvas.style.cursor = 'grabbing';
-        return;
-      }
-
-      const ctrl = this.hitTestControls(pt.x, pt.y);
-      const ring = ctrl ? null : hitTestRing(geom, pt.x, pt.y);
-      this.hoveredControlId = ctrl;
-      this.hoveredRingId = ring;
-      this.canvas.style.cursor = ctrl ? 'pointer' : ring ? 'grab' : 'default';
-    });
-
-    const endDrag = (e: PointerEvent) => {
-      if (this.dragRingId && !this.dragMoved) {
-        // Gentle click left/right of vertical axis steps gently only if clicking directly? No, just select ring cleanly.
-      }
-      if (this.dragRingId && this.canvas.hasPointerCapture(e.pointerId)) {
-        this.canvas.releasePointerCapture(e.pointerId);
-      }
-      this.dragRingId = null;
-      this.dragAccum = 0;
-    };
-    this.canvas.addEventListener('pointerup', endDrag);
-    this.canvas.addEventListener('pointercancel', endDrag);
   }
 
   /** Fixed-timestep game update cycle (60 Hz). */
