@@ -1,5 +1,12 @@
 import { evaluateCircuit } from '../core/circuit';
 import { easedFlipProgress, type CommutatorRuntimeState } from '../core/commutator';
+import {
+  applyCrystalShock,
+  createCrystalPayload,
+  resetCrystalPayload,
+  stepCrystalPayload,
+  type CrystalPayloadState,
+} from '../core/crystal';
 import { calculateDCFlow, type DCFlowReport } from '../core/current';
 import { arcSpanDetents, detentToRadians } from '../core/math';
 import { RotorSystem, type RotorKinematics } from '../core/rotor';
@@ -10,6 +17,7 @@ import { drawArmillaryHub, drawBrushCaliper, drawEpicycleArms, drawGearTrains } 
 import {
   drawClutchWidgets,
   drawCommutatorWidgets,
+  drawCrystalPayload,
   drawElectricArc,
   drawRingNodes,
   signalColors,
@@ -49,6 +57,7 @@ export interface RenderOptions {
 export class OrreryRenderer {
   private background = new CelestialBackground();
   private rotors = new RotorSystem();
+  private crystal: CrystalPayloadState | null = null;
   private switchAngles: Record<string, number> = {};
   private particles: Particle[] = [];
   private shockwaves: Shockwave[] = [];
@@ -64,6 +73,14 @@ export class OrreryRenderer {
     return this.rotors.getKinematics(ringId);
   }
 
+  public getCrystalState(): CrystalPayloadState | null {
+    return this.crystal;
+  }
+
+  public shockCrystal(impulse: number): void {
+    if (this.crystal) applyCrystalShock(this.crystal, impulse);
+  }
+
   public stepPhysics(dt: number, level: LevelDef, state: GameState, reducedMotion: boolean): void {
     const targets: Record<string, number> = {};
     for (const ring of level.rings) {
@@ -71,6 +88,27 @@ export class OrreryRenderer {
     }
     this.rotors.syncTargets(targets, reducedMotion);
     this.rotors.step(dt, reducedMotion);
+
+    // Step fragile crystal payload mounted on outermost carrier ring
+    if (!this.crystal || !level.rings.some((r) => r.id === this.crystal!.mountRingId)) {
+      this.crystal = createCrystalPayload(level);
+    }
+    if (this.lastGeom && this.crystal) {
+      const layout = this.lastGeom.ringById[this.crystal.mountRingId];
+      const rk = this.rotors.getKinematics(this.crystal.mountRingId);
+      if (layout && rk) {
+        stepCrystalPayload(
+          this.crystal,
+          reducedMotion ? 0 : dt,
+          level.detents,
+          this.lastGeom.cx,
+          this.lastGeom.cy,
+          layout.outerR + Math.max(10, this.lastGeom.maxRadius * 0.024),
+          rk.angleRad,
+          rk.angularVelocity
+        );
+      }
+    }
   }
 
   public snapAngles(level: LevelDef, state: GameState): void {
@@ -80,6 +118,8 @@ export class OrreryRenderer {
       targets[ring.id] = detentToRadians(state.offsets[ring.id] ?? 0, ring.detents) + Math.PI / 2;
     }
     this.rotors.snapAll(targets);
+    if (!this.crystal) this.crystal = createCrystalPayload(level);
+    else resetCrystalPayload(this.crystal, level);
     for (const comm of level.commutators) {
       if (comm.mode === 'hub') continue;
       const on = state.commutators[comm.id] ?? comm.initialState;
@@ -279,6 +319,25 @@ export class OrreryRenderer {
 
     // 9. Interactive riveted Clutch badges
     drawClutchWidgets(ctx, level, state, geom, opts.hoveredControlId);
+
+    // 9b. Gimballed fragile crystal payload riding the outer ring
+    if (this.crystal) {
+      const outerLayout = geom.ringById[this.crystal.mountRingId];
+      if (outerLayout) {
+        const rk = this.rotors.getKinematics(this.crystal.mountRingId);
+        stepCrystalPayload(
+          this.crystal,
+          0,
+          level.detents,
+          geom.cx,
+          geom.cy,
+          outerLayout.outerR + Math.max(10, geom.maxRadius * 0.024),
+          rk?.angleRad ?? 0,
+          rk?.angularVelocity ?? 0
+        );
+        drawCrystalPayload(ctx, this.crystal, geom.maxRadius, this.time, opts.reducedMotion);
+      }
+    }
 
     // 10. Shockwaves & particle bursts
     this.updateAndDrawEffects(ctx, safeDt, opts.reducedMotion);

@@ -1,3 +1,4 @@
+import type { CrystalPayloadState } from '../core/crystal';
 import { detentToRadians } from '../core/math';
 import {
   SIGNAL_NEG,
@@ -433,4 +434,121 @@ function roundRect(
   ctx.lineTo(x, y + rad);
   ctx.quadraticCurveTo(x, y, x + rad, y);
   ctx.closePath();
+}
+
+/**
+ * Draw the gimballed brass cradle, faceted prismatic quartz crystal payload,
+ * live balance tilt arc, and stress fracture lines on the outer carrier ring.
+ */
+export function drawCrystalPayload(
+  ctx: CanvasRenderingContext2D,
+  crystal: CrystalPayloadState,
+  maxRadius: number,
+  time: number,
+  reducedMotion: boolean
+): void {
+  const size = Math.max(12, maxRadius * 0.046);
+  const { x, y, tiltRad, status, crackCount, balance } = crystal;
+
+  const isCrit = status === 'critical' || status === 'shattered';
+  const isWobble = status === 'wobbling';
+  const glowColor = isCrit
+    ? '#ff4588'
+    : isWobble
+    ? '#ffb830'
+    : '#96f2ff';
+  const coreLight = isCrit
+    ? '#ffd4e4'
+    : isWobble
+    ? '#fff0be'
+    : '#f4fdff';
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Subtle balance arc indicator beneath cradle
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 1.38, Math.PI * 0.2, Math.PI * 0.8);
+  ctx.strokeStyle = 'rgba(230, 196, 120, 0.24)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const span = Math.PI * 0.6 * balance;
+  const mid = Math.PI * 0.5;
+  ctx.beginPath();
+  ctx.arc(0, 0, size * 1.38, mid - span / 2, mid + span / 2);
+  ctx.strokeStyle = glowColor;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Crescent brass gimbal cradle
+  ctx.beginPath();
+  ctx.arc(0, 2, size * 1.04, Math.PI * 0.14, Math.PI * 0.86);
+  ctx.strokeStyle = THEME.brassLight;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Tilting faceted quartz crystal prism
+  ctx.save();
+  ctx.rotate(tiltRad);
+  const shimmer = reducedMotion ? 1 : 0.92 + 0.08 * Math.sin(time * 4.5);
+
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 1.18);
+  ctx.lineTo(size * 0.68, -size * 0.12);
+  ctx.lineTo(size * 0.42, size * 0.72);
+  ctx.lineTo(0, size * 0.88);
+  ctx.lineTo(-size * 0.42, size * 0.72);
+  ctx.lineTo(-size * 0.68, -size * 0.12);
+  ctx.closePath();
+
+  const prismGrad = ctx.createLinearGradient(-size * 0.6, -size, size * 0.6, size * 0.8);
+  prismGrad.addColorStop(0, coreLight);
+  prismGrad.addColorStop(0.45, glowColor);
+  prismGrad.addColorStop(1, isCrit ? '#59122e' : isWobble ? '#6a3e08' : '#164d68');
+  ctx.fillStyle = prismGrad;
+  ctx.globalAlpha = status === 'shattered' ? 0.55 : shimmer;
+  ctx.shadowColor = glowColor;
+  ctx.shadowBlur = isCrit ? 18 : 11;
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 1.25;
+  ctx.stroke();
+
+  // Internal facet reflection lines
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 1.18);
+  ctx.lineTo(0, size * 0.88);
+  ctx.moveTo(-size * 0.68, -size * 0.12);
+  ctx.lineTo(size * 0.68, -size * 0.12);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+  ctx.lineWidth = 0.85;
+  ctx.stroke();
+
+  // Fracture crack lines if stressed/damaged
+  if (crackCount > 0) {
+    ctx.strokeStyle = '#ffedf5';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.25, -size * 0.55);
+    ctx.lineTo(size * 0.08, -size * 0.08);
+    ctx.lineTo(-size * 0.12, size * 0.35);
+    if (crackCount >= 2) {
+      ctx.moveTo(size * 0.32, -size * 0.32);
+      ctx.lineTo(size * 0.08, -size * 0.08);
+      ctx.lineTo(size * 0.28, size * 0.28);
+    }
+    if (crackCount >= 3) {
+      ctx.moveTo(-size * 0.42, size * 0.08);
+      ctx.lineTo(size * 0.4, size * 0.02);
+    }
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  ctx.restore();
 }

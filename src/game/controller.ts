@@ -312,6 +312,7 @@ export class GameController {
     if (res.event.type === 'jam') {
       this.state = res.state;
       this.renderer.triggerJamPulse();
+      this.renderer.shockCrystal(1.8);
       this.audio.playJam();
       this.showToast(res.event.reason, 'warn', 2.6);
       this.emit();
@@ -430,6 +431,7 @@ export class GameController {
       this.autoRunning = false;
       this.audio.playShort();
       this.renderer.spawnShortSparks(this.level, this.state);
+      this.renderer.shockCrystal(3.1);
       const remaining = Math.max(0, MAX_FUSES - this.state.faults);
       if (remaining === 0) {
         this.showToast('Circuit breaker tripped! All 3 fuses blown.', 'warn', 3.4);
